@@ -4,6 +4,7 @@ import {
   Image,
   Info,
   RefreshCw,
+  RotateCcw,
 } from 'lucide-react'
 import useOSStore, { WALLPAPERS } from '../store/useOSStore'
 import { playClickSound } from '../utils/sound'
@@ -15,12 +16,13 @@ export default function ContextMenu() {
   const cycleWallpaper = useOSStore((s) => s.cycleWallpaper)
   const wallpaperIndex = useOSStore((s) => s.wallpaperIndex)
   const notify = useOSStore((s) => s.notify)
+  const resetToDefaultData = useOSStore((s) => s.resetToDefaultData)
 
   if (!contextMenu.visible) return null
 
   // Ensure menu stays within screen boundaries
   const x = Math.min(window.innerWidth - 230, Math.max(10, contextMenu.x))
-  const y = Math.min(window.innerHeight - 240, Math.max(30, contextMenu.y))
+  const y = Math.min(window.innerHeight - 280, Math.max(30, contextMenu.y))
 
   const handleAction = (callback) => {
     playClickSound()
@@ -97,6 +99,21 @@ export default function ContextMenu() {
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh Desktop</span>
+          </button>
+
+          <div className="h-px bg-white/8 my-1" />
+
+          {/* Reset to Default */}
+          <button
+            onClick={() =>
+              handleAction(() => {
+                resetToDefaultData()
+              })
+            }
+            className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 hover:bg-rose-500/15 transition-colors cursor-pointer text-left text-rose-400"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset to Default</span>
           </button>
         </motion.div>
       </div>

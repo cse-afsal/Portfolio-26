@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import useOSStore from './store/useOSStore'
 import BootScreen from './components/BootScreen'
+import AdminBanner from './components/AdminBanner'
 import TopBar from './components/TopBar'
 import Desktop from './components/Desktop'
 import Dock from './components/Dock'
@@ -45,6 +46,7 @@ function WindowLoader() {
 export default function App() {
   const isBooted = useOSStore((s) => s.isBooted)
   const setBooted = useOSStore((s) => s.setBooted)
+  const isAdminMode = useOSStore((s) => s.isAdminMode)
 
   const [isMobileScreen, setIsMobileScreen] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -89,11 +91,18 @@ export default function App() {
         transition={{ duration: 0.5, ease: 'easeOut' }}
         className="w-full h-full flex flex-col relative overflow-hidden"
       >
-        {/* Top Slim Menubar (20px) */}
+        {/* Persistent Top Admin Banner when logged in */}
+        <AdminBanner />
+
+        {/* Top Slim Menubar (22px) */}
         <TopBar />
 
         {/* Center Desktop Canvas with Animated Wallpaper & Desktop Shortcuts */}
-        <div className="flex-1 w-full relative overflow-hidden pt-[20px]">
+        <div
+          className={`flex-1 w-full relative overflow-hidden transition-[padding] duration-150 ${
+            isAdminMode ? 'pt-[50px]' : 'pt-[22px]'
+          }`}
+        >
           <Desktop>
             {/* Windows Layer with Lazy Loading */}
             <Window id="terminal" title="Terminal — zsh" icon={Terminal}>

@@ -12,6 +12,8 @@ export default function Desktop({ children }) {
   const closeContextMenu = useOSStore((s) => s.closeContextMenu)
   const wallpaperIndex = useOSStore((s) => s.wallpaperIndex)
   const notify = useOSStore((s) => s.notify)
+  const customResumeBase64 = useOSStore((s) => s.portfolioData.customResumeBase64)
+  const customResumeName = useOSStore((s) => s.portfolioData.customResumeName)
 
   const [selectedIconId, setSelectedIconId] = useState(null)
   const canvasRef = useRef(null)
@@ -205,12 +207,13 @@ export default function Desktop({ children }) {
     e.stopPropagation()
     playClickSound()
     setSelectedIconId('resume')
-    notify('Downloading Afsal_Resume.pdf...')
+    const fileName = customResumeName || 'Afsal_Resume.pdf'
+    notify(`Downloading ${fileName}...`)
 
-    // Trigger real PDF download
+    // Trigger real PDF download (custom uploaded base64 if set, else default /resume.pdf)
     const link = document.createElement('a')
-    link.href = '/resume.pdf'
-    link.download = 'Afsal_Resume.pdf'
+    link.href = customResumeBase64 || '/resume.pdf'
+    link.download = fileName
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

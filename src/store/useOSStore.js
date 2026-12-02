@@ -1,4 +1,10 @@
 import { create } from 'zustand'
+import defaultAbout from '../data/about.json'
+import defaultSkills from '../data/skills.json'
+import defaultProjects from '../data/projects.json'
+import defaultEducation from '../data/education.json'
+import defaultAchievements from '../data/achievements.json'
+import defaultContact from '../data/contact.json'
 
 export const WALLPAPERS = [
   {
@@ -113,6 +119,7 @@ const STORAGE_KEYS = {
   SOUND: 'afsal_os_sound',
   BOOTED: 'afsal_os_booted',
   OPEN_WINDOWS: 'afsal_os_open_windows',
+  PORTFOLIO_DATA: 'afsal_os_data',
 }
 
 const safeGetStorage = (key, fallback) => {
@@ -127,11 +134,51 @@ const safeGetStorage = (key, fallback) => {
 }
 
 const safeSetStorage = (key, value) => {
-  if (typeof window === 'undefined') return
+  if (typeof window === 'undefined') return true
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    // Ignore storage quota/permission errors
+    return false
+  }
+}
+
+const safeRemoveStorage = (key) => {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Ignore storage removal errors
+  }
+}
+
+const cloneDefaultPortfolioData = () => ({
+  about: JSON.parse(JSON.stringify(defaultAbout)),
+  skills: JSON.parse(JSON.stringify(defaultSkills)),
+  projects: JSON.parse(JSON.stringify(defaultProjects)),
+  education: JSON.parse(JSON.stringify(defaultEducation)),
+  achievements: JSON.parse(JSON.stringify(defaultAchievements)),
+  contact: JSON.parse(JSON.stringify(defaultContact)),
+  customResumeBase64: null,
+  customResumeName: 'Afsal_Resume.pdf',
+})
+
+const loadInitialPortfolioData = () => {
+  const defaults = cloneDefaultPortfolioData()
+  const saved = safeGetStorage(STORAGE_KEYS.PORTFOLIO_DATA, null)
+  if (!saved || typeof saved !== 'object') return defaults
+
+  return {
+    about: saved.about ? { ...defaults.about, ...saved.about } : defaults.about,
+    skills: saved.skills ? { ...defaults.skills, ...saved.skills } : defaults.skills,
+    projects: saved.projects ? { ...defaults.projects, ...saved.projects } : defaults.projects,
+    education: saved.education ? { ...defaults.education, ...saved.education } : defaults.education,
+    achievements: saved.achievements
+      ? { ...defaults.achievements, ...saved.achievements }
+      : defaults.achievements,
+    contact: saved.contact ? { ...defaults.contact, ...saved.contact } : defaults.contact,
+    customResumeBase64: saved.customResumeBase64 || null,
+    customResumeName: saved.customResumeName || 'Afsal_Resume.pdf',
   }
 }
 
@@ -185,6 +232,88 @@ const useOSStore = create((set, get) => ({
   resetBootState: () => {
     safeSetStorage(STORAGE_KEYS.BOOTED, false)
     set({ isBooted: false })
+  },
+
+  // Admin Mode State
+  isAdminMode: false,
+  hasUnsavedChanges: false,
+  activateAdminMode: () => {
+    set({ isAdminMode: true })
+    get().notify('Admin Mode activated. Click any content to edit.', 'success')
+  },
+  logoutAdminMode: () => {
+    set({ isAdminMode: false })
+    get().notify('Exited Admin Mode.', 'info')
+  },
+
+  // Live Editable Portfolio Data (loaded from afsal_os_data or default JSONs)
+  portfolioData: loadInitialPortfolioData(),
+
+  updatePortfolioSection: (section, updater) => {
+    set((state) => {
+      const prevSection = state.portfolioData[section]
+      const nextSection =
+        typeof updater === 'function' ? updater(prevSection) : { ...prevSection, ...updater }
+      return {
+        portfolioData: {
+          ...state.portfolioData,
+          [section]: nextSection,
+        },
+        hasUnsavedChanges: true,
+      }
+    })
+  },
+
+  setAvatarBase64: (base64Data) => {
+    const nextPortfolioData = {
+      ...get().portfolioData,
+      about: {
+        ...get().portfolioData.about,
+        avatarBase64: base64Data,
+      },
+    }
+    const ok = safeSetStorage(STORAGE_KEYS.PORTFOLIO_DATA, nextPortfolioData)
+    set({ portfolioData: nextPortfolioData, hasUnsavedChanges: !ok })
+    if (ok) {
+      get().notify('Profile avatar updated and saved.', 'success')
+    } else {
+      get().notify('Avatar image is too large for localStorage. Try a smaller image.', 'error')
+    }
+  },
+
+  setCustomResume: (base64Data, fileName) => {
+    const nextPortfolioData = {
+      ...get().portfolioData,
+      customResumeBase64: base64Data,
+      customResumeName: fileName || 'Afsal_Resume.pdf',
+    }
+    const ok = safeSetStorage(STORAGE_KEYS.PORTFOLIO_DATA, nextPortfolioData)
+    set({ portfolioData: nextPortfolioData, hasUnsavedChanges: !ok })
+    if (ok) {
+      get().notify(`Resume "${fileName || 'Afsal_Resume.pdf'}" replaced and saved.`, 'success')
+    } else {
+      get().notify('PDF exceeds localStorage quota (~5MB). Consider compressing it.', 'error')
+    }
+  },
+
+  saveAllPortfolioData: () => {
+    const { portfolioData, notify } = get()
+    const ok = safeSetStorage(STORAGE_KEYS.PORTFOLIO_DATA, portfolioData)
+    if (ok) {
+      set({ hasUnsavedChanges: false })
+      notify('All changes saved.', 'success')
+    } else {
+      notify('Failed to save: localStorage quota exceeded.', 'error')
+    }
+  },
+
+  resetToDefaultData: () => {
+    safeRemoveStorage(STORAGE_KEYS.PORTFOLIO_DATA)
+    set({
+      portfolioData: cloneDefaultPortfolioData(),
+      hasUnsavedChanges: false,
+    })
+    get().notify('Portfolio data reset to defaults.', 'info')
   },
 
   // Windows state map
@@ -250,14 +379,15 @@ const useOSStore = create((set, get) => ({
 
   // Window Actions
   openApp: (appId) => {
+    const resolvedId = appId === 'projects' ? 'finder' : appId
     const { windows, highestZIndex } = get()
-    const target = windows[appId] || APP_CONFIGS[appId]
+    const target = windows[resolvedId] || APP_CONFIGS[resolvedId]
     if (!target) return
 
     const newZ = highestZIndex + 1
     const nextWindows = {
       ...windows,
-      [appId]: {
+      [resolvedId]: {
         ...target,
         isOpen: true,
         isMinimized: false,
@@ -269,7 +399,7 @@ const useOSStore = create((set, get) => ({
 
     set({
       windows: nextWindows,
-      activeAppId: appId,
+      activeAppId: resolvedId,
       highestZIndex: newZ,
       bouncingAppId: null,
       isSpotlightOpen: false,

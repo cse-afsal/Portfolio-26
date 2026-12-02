@@ -13,12 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { GithubIcon, LinkedinIcon, KaggleIcon } from './BrandIcons'
-import aboutData from '../data/about.json'
-import projectsData from '../data/projects.json'
-import skillsData from '../data/skills.json'
-import educationData from '../data/education.json'
-import achievementsData from '../data/achievements.json'
-import contactData from '../data/contact.json'
+import useOSStore from '../store/useOSStore'
 
 const CHANNEL_ICONS = {
   email: Mail,
@@ -28,6 +23,16 @@ const CHANNEL_ICONS = {
 }
 
 export default function MobilePortfolio({ onSwitchToDesktop }) {
+  const portfolioData = useOSStore((s) => s.portfolioData)
+  const aboutData = portfolioData.about
+  const projectsData = portfolioData.projects
+  const skillsData = portfolioData.skills
+  const educationData = portfolioData.education
+  const achievementsData = portfolioData.achievements
+  const contactData = portfolioData.contact
+  const customResumeBase64 = portfolioData.customResumeBase64
+  const customResumeName = portfolioData.customResumeName
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -94,9 +99,17 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
 
           {/* Avatar */}
           <div className="relative inline-block mx-auto">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#1e2840] to-[#121624] border-2 border-[#4f9eff]/40 flex items-center justify-center text-xl font-bold font-mono text-[#4f9eff] shadow-xl">
-              {aboutData.initials || 'AM'}
-            </div>
+            {aboutData.avatarBase64 ? (
+              <img
+                src={aboutData.avatarBase64}
+                alt={aboutData.name || 'Profile'}
+                className="w-20 h-20 rounded-full object-cover border-2 border-[#4f9eff]/50 shadow-xl"
+              />
+            ) : (
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#1e2840] to-[#121624] border-2 border-[#4f9eff]/40 flex items-center justify-center text-xl font-bold font-mono text-[#4f9eff] shadow-xl">
+                {aboutData.initials || 'AM'}
+              </div>
+            )}
           </div>
 
           <div>
@@ -166,8 +179,8 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
           {/* Resume Download Button */}
           <div className="pt-2">
             <a
-              href="/resume.pdf"
-              download="Afsal_Resume.pdf"
+              href={customResumeBase64 || '/resume.pdf'}
+              download={customResumeName || 'Afsal_Resume.pdf'}
               className="w-full py-2.5 px-4 rounded-xl bg-[#4f9eff] hover:bg-[#3d8ef5] text-black font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 no-underline"
             >
               <Download className="w-4 h-4" />
@@ -232,7 +245,6 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
                   {project.shortDescription || project.fullDescription}
                 </p>
 
-                {/* Tech Tags */}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {(project.technologies || []).map((tech, idx) => (
                     <span
@@ -244,7 +256,6 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
                   ))}
                 </div>
 
-                {/* Links */}
                 <div className="flex items-center gap-3 pt-1">
                   {project.githubUrl && (
                     <a
@@ -319,9 +330,9 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
           </div>
 
           <div className="space-y-3">
-            {(educationData.education || []).map((edu, idx) => (
+            {(educationData.timeline || educationData.education || []).map((edu, idx) => (
               <div
-                key={idx}
+                key={edu.id || idx}
                 className="bg-[#141418] border border-white/8 rounded-2xl p-4 space-y-1.5"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -342,13 +353,12 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
             ))}
           </div>
 
-          {/* Certifications preview */}
           <div className="space-y-2 pt-2">
             <div className="text-[11px] font-mono uppercase text-[#6b6b80]">
               Certificates
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(educationData.certifications || []).slice(0, 4).map((cert) => (
+              {(educationData.certifications || []).slice(0, 6).map((cert) => (
                 <div
                   key={cert.id}
                   className="bg-[#141418] border border-white/5 rounded-xl p-3 flex items-center justify-between gap-2"
@@ -420,7 +430,6 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
             </h2>
           </div>
 
-          {/* Direct channels */}
           <div className="space-y-2">
             {(contactData.links || []).map((link) => {
               const Icon = CHANNEL_ICONS[link.id] || ExternalLink
@@ -451,7 +460,6 @@ export default function MobilePortfolio({ onSwitchToDesktop }) {
             })}
           </div>
 
-          {/* Mobile Message Form */}
           <div className="bg-[#141418] border border-white/8 rounded-2xl p-5 space-y-3">
             <h3 className="text-xs font-semibold text-white">
               Send a Quick Message

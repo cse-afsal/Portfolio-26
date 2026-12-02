@@ -7,20 +7,118 @@ import {
   ExternalLink,
   BookOpen,
   Info,
+  Plus,
+  Trash2,
 } from 'lucide-react'
-import educationData from '../../data/education.json'
+import useOSStore from '../../store/useOSStore'
 import { playClickSound } from '../../utils/sound'
+import EditableField from '../../components/EditableField'
 
 export default function EducationApp() {
   const [toastMessage, setToastMessage] = useState(null)
 
+  const isAdminMode = useOSStore((s) => s.isAdminMode)
+  const educationData = useOSStore((s) => s.portfolioData.education)
+  const updatePortfolioSection = useOSStore((s) => s.updatePortfolioSection)
+
   const timeline = educationData.timeline || educationData.education || []
   const certifications = educationData.certifications || []
 
-  const handleCertificateClick = (certName) => {
+  const handleCertificateClick = (cert) => {
     playClickSound()
-    setToastMessage(`Certificate link for "${certName}" is a placeholder`)
-    setTimeout(() => setToastMessage(null), 3000)
+    if (cert.link && cert.link.startsWith('http')) {
+      window.open(cert.link, '_blank', 'noopener,noreferrer')
+    } else {
+      setToastMessage(`Certificate link for "${cert.name}" is a placeholder`)
+      setTimeout(() => setToastMessage(null), 3000)
+    }
+  }
+
+  const updateTimelineItem = (idx, field, value) => {
+    updatePortfolioSection('education', (prev) => {
+      const source = prev.timeline || prev.education || []
+      const nextTimeline = source.map((item, i) => {
+        if (i !== idx) return item
+        const updated = { ...item, [field]: value }
+        if (field === 'yearRange') updated.period = value
+        if (field === 'description') updated.details = value
+        return updated
+      })
+      return {
+        ...prev,
+        timeline: nextTimeline,
+        education: nextTimeline,
+      }
+    })
+  }
+
+  const handleAddTimelineItem = () => {
+    playClickSound()
+    updatePortfolioSection('education', (prev) => {
+      const source = prev.timeline || prev.education || []
+      const newItem = {
+        id: `edu-${Date.now()}`,
+        institution: 'New Institution',
+        degree: 'Degree / Course Name',
+        yearRange: '2024 – Present',
+        period: '2024 – Present',
+        description: 'Click to add key coursework or achievements.',
+        details: 'Click to add key coursework or achievements.',
+      }
+      const nextTimeline = [...source, newItem]
+      return {
+        ...prev,
+        timeline: nextTimeline,
+        education: nextTimeline,
+      }
+    })
+  }
+
+  const handleDeleteTimelineItem = (idx) => {
+    playClickSound()
+    updatePortfolioSection('education', (prev) => {
+      const source = prev.timeline || prev.education || []
+      const nextTimeline = source.filter((_, i) => i !== idx)
+      return {
+        ...prev,
+        timeline: nextTimeline,
+        education: nextTimeline,
+      }
+    })
+  }
+
+  const updateCertItem = (idx, field, value) => {
+    updatePortfolioSection('education', (prev) => ({
+      ...prev,
+      certifications: (prev.certifications || []).map((cert, i) =>
+        i === idx ? { ...cert, [field]: value } : cert
+      ),
+    }))
+  }
+
+  const handleAddCert = () => {
+    playClickSound()
+    updatePortfolioSection('education', (prev) => ({
+      ...prev,
+      certifications: [
+        ...(prev.certifications || []),
+        {
+          id: `cert-${Date.now()}`,
+          name: 'New Certification',
+          issuer: 'Issuing Organization',
+          year: '2025',
+          link: 'https://coursera.org',
+        },
+      ],
+    }))
+  }
+
+  const handleDeleteCert = (idx) => {
+    playClickSound()
+    updatePortfolioSection('education', (prev) => ({
+      ...prev,
+      certifications: (prev.certifications || []).filter((_, i) => i !== idx),
+    }))
   }
 
   return (
@@ -32,7 +130,7 @@ export default function EducationApp() {
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            className="fixed top-12 left-1/2 -translate-x-1/2 z-50 bg-[#1e1e24] border border-[#4f9eff]/40 px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-mono text-[#e8e8f0]"
+            className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[#1e1e24] border border-[#4f9eff]/40 px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-mono text-[#e8e8f0]"
           >
             <Info className="w-4 h-4 text-[#4f9eff]" />
             <span>{toastMessage}</span>
@@ -71,62 +169,161 @@ export default function EducationApp() {
 
                 {/* Timeline Item Content Card */}
                 <div className="bg-[#141418]/85 hover:bg-[#181820] border border-white/8 hover:border-[#4f9eff]/30 rounded-2xl p-5 md:p-6 transition-all shadow-lg">
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-1.5">
-                    <h3 className="text-base md:text-lg font-bold text-white tracking-tight">
-                      {item.institution}
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-1.5">
+                    <h3 className="text-base md:text-lg font-bold text-white tracking-tight flex-1 min-w-0">
+                      <EditableField
+                        value={item.institution}
+                        isAdmin={isAdminMode}
+                        onSave={(val) => updateTimelineItem(idx, 'institution', val)}
+                        inputClassName="text-base font-bold"
+                      />
                     </h3>
-                    <div className="flex items-center gap-1.5 text-xs font-mono text-[#4f9eff] bg-[#4f9eff]/10 px-2 py-0.5 rounded-md border border-[#4f9eff]/20 shrink-0">
-                      <Calendar className="w-3 h-3" />
-                      <span>{item.yearRange || item.period}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 text-xs font-mono text-[#4f9eff] bg-[#4f9eff]/10 px-2 py-0.5 rounded-md border border-[#4f9eff]/20">
+                        <Calendar className="w-3 h-3 shrink-0" />
+                        <EditableField
+                          value={item.yearRange || item.period}
+                          isAdmin={isAdminMode}
+                          onSave={(val) => updateTimelineItem(idx, 'yearRange', val)}
+                          inputClassName="text-xs w-28"
+                        />
+                      </div>
+                      {isAdminMode && (
+                        <button
+                          onClick={() => handleDeleteTimelineItem(idx)}
+                          title="Delete timeline item"
+                          className="px-2 py-1 rounded-md bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[10px] font-mono text-rose-400 flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Delete</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 
                   <div className="text-xs md:text-sm font-semibold text-[#c8c8d8] mb-2">
-                    {item.degree}
+                    <EditableField
+                      value={item.degree}
+                      isAdmin={isAdminMode}
+                      onSave={(val) => updateTimelineItem(idx, 'degree', val)}
+                      inputClassName="text-xs font-semibold"
+                    />
                   </div>
 
-                  <p className="text-xs text-[#8e8ea0] leading-relaxed">
-                    {item.description || item.details}
-                  </p>
+                  <EditableField
+                    as="p"
+                    multiline
+                    rows={3}
+                    value={item.description || item.details}
+                    isAdmin={isAdminMode}
+                    onSave={(val) => updateTimelineItem(idx, 'description', val)}
+                    className="text-xs text-[#8e8ea0] leading-relaxed block"
+                    inputClassName="text-xs"
+                  />
                 </div>
               </div>
             ))}
           </div>
+
+          {isAdminMode && (
+            <div className="pl-6 md:pl-8 pt-2">
+              <button
+                onClick={handleAddTimelineItem}
+                className="px-3.5 py-2 rounded-xl bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Timeline Item</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Section 2: Certifications & Workshops Grid */}
         <div className="space-y-4 pt-4 border-t border-white/8">
-          <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#4f9eff]" />
-            <h2 className="text-xs font-mono uppercase tracking-wider text-[#8e8ea0]">
-              Certifications & Workshops
-            </h2>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-[#4f9eff]" />
+              <h2 className="text-xs font-mono uppercase tracking-wider text-[#8e8ea0]">
+                Certifications & Workshops
+              </h2>
+            </div>
+
+            {isAdminMode && (
+              <button
+                onClick={handleAddCert}
+                className="px-3 py-1.5 rounded-xl bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Certificate</span>
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {certifications.map((cert) => (
+            {certifications.map((cert, idx) => (
               <div
-                key={cert.id}
+                key={cert.id || idx}
                 className="bg-[#141418]/85 hover:bg-[#181820] border border-white/8 hover:border-white/20 rounded-xl p-4.5 transition-all flex flex-col justify-between group shadow-md"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <h4 className="text-xs font-semibold text-white tracking-tight group-hover:text-[#4f9eff] transition-colors">
-                      {cert.name}
+                    <h4 className="text-xs font-semibold text-white tracking-tight group-hover:text-[#4f9eff] transition-colors flex-1 min-w-0">
+                      <EditableField
+                        value={cert.name}
+                        isAdmin={isAdminMode}
+                        onSave={(val) => updateCertItem(idx, 'name', val)}
+                        inputClassName="text-xs font-semibold"
+                      />
                     </h4>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-[#8e8ea0] shrink-0">
-                      {cert.year}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-[#8e8ea0]">
+                        <EditableField
+                          value={cert.year}
+                          isAdmin={isAdminMode}
+                          onSave={(val) => updateCertItem(idx, 'year', val)}
+                          inputClassName="text-[10px] w-14 text-center"
+                        />
+                      </span>
+                      {isAdminMode && (
+                        <button
+                          onClick={() => handleDeleteCert(idx)}
+                          title="Delete certificate"
+                          className="p-1 rounded-md text-[#6b6b80] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <p className="text-[11px] text-[#6b6b80] font-mono mb-4">
-                    Issuer: {cert.issuer}
+                  <p className="text-[11px] text-[#6b6b80] font-mono mb-3">
+                    Issuer:{' '}
+                    <EditableField
+                      value={cert.issuer}
+                      isAdmin={isAdminMode}
+                      onSave={(val) => updateCertItem(idx, 'issuer', val)}
+                      inputClassName="text-[11px] w-40"
+                    />
                   </p>
+
+                  {isAdminMode && (
+                    <div className="mb-3 text-[10px] font-mono text-[#6b6b80]">
+                      URL:{' '}
+                      <EditableField
+                        value={cert.link}
+                        isAdmin={true}
+                        placeholder="https://..."
+                        onSave={(val) => updateCertItem(idx, 'link', val)}
+                        className="text-[#4f9eff]"
+                        inputClassName="text-[10px]"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-2 border-t border-white/5 flex items-center justify-end">
                   <button
-                    onClick={() => handleCertificateClick(cert.name)}
+                    onClick={() => handleCertificateClick(cert)}
                     className="px-3 py-1.5 rounded-lg bg-[#1e1e24] hover:bg-[#282834] border border-white/10 hover:border-[#4f9eff]/30 text-[11px] font-mono text-[#8e8ea0] hover:text-[#4f9eff] flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>View Certificate</span>
