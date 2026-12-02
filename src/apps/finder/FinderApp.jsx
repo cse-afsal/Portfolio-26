@@ -9,24 +9,39 @@ import {
   ChevronRight,
   Info,
   Sparkles,
+  Plus,
+  Trash2,
 } from 'lucide-react'
 import { GithubIcon } from '../../components/BrandIcons'
-import projectsData from '../../data/projects.json'
 import useOSStore from '../../store/useOSStore'
 import { playClickSound } from '../../utils/sound'
+import EditableField from '../../components/EditableField'
 
 export default function FinderApp() {
-  const allProjects = useMemo(() => projectsData.projects || [], [])
+  const isAdminMode = useOSStore((s) => s.isAdminMode)
+  const projectsData = useOSStore((s) => s.portfolioData.projects)
+  const updatePortfolioSection = useOSStore((s) => s.updatePortfolioSection)
+  const notify = useOSStore((s) => s.notify)
+
+  const allProjects = useMemo(() => projectsData.projects || [], [projectsData])
 
   // Derive unique categories from projects plus "All Projects"
   const categories = useMemo(() => {
-    const cats = Array.from(new Set(allProjects.map((p) => p.category)))
+    const cats = Array.from(new Set(allProjects.map((p) => p.category).filter(Boolean)))
     return ['All Projects', ...cats]
   }, [allProjects])
 
   const [selectedCategory, setSelectedCategory] = useState('All Projects')
-  const [activeProject, setActiveProject] = useState(null)
+  const [activeProjectId, setActiveProjectId] = useState(null)
   const [tooltipInfo, setTooltipInfo] = useState(null)
+  const [addingTechId, setAddingTechId] = useState(null)
+  const [newTechVal, setNewTechVal] = useState('')
+
+  // Always derive activeProject from live store so inline edits update immediately
+  const activeProject = useMemo(
+    () => allProjects.find((p) => p.id === activeProjectId) || null,
+    [allProjects, activeProjectId]
+  )
 
   // Filter projects by category
   const filteredProjects = useMemo(() => {
@@ -41,18 +56,112 @@ export default function FinderApp() {
 
   const handleCardClick = (project) => {
     playClickSound()
-    setActiveProject(project)
+    setActiveProjectId(project.id)
   }
 
   const handleCloseDetail = () => {
     playClickSound()
-    setActiveProject(null)
+    setActiveProjectId(null)
   }
 
   const showTooltip = (msg, e) => {
     e.stopPropagation()
     setTooltipInfo(msg)
     setTimeout(() => setTooltipInfo(null), 2200)
+  }
+
+  const updateProjectField = (projectId, field, value) => {
+    updatePortfolioSection('projects', (prev) => ({
+      ...prev,
+      projects: (prev.projects || []).map((p) =>
+        p.id === projectId ? { ...p, [field]: value } : p
+      ),
+    }))
+  }
+
+  const handleAddProject = () => {
+    playClickSound()
+    const newId = `proj-${Date.now()}`
+    const defaultCat =
+      selectedCategory !== 'All Projects' ? selectedCategory : 'AI/ML Projects'
+    const newProj = {
+      id: newId,
+      title: 'Untitled Project',
+      shortDescription: 'Click to edit short project summary.',
+      fullDescription: 'Click to edit comprehensive architecture overview.',
+      category: defaultCat,
+      technologies: ['Python', 'PyTorch'],
+      contribution: 'Click to describe your primary technical contribution.',
+      screenshotUrl: '',
+      githubUrl: '',
+      liveDemoUrl: '',
+    }
+
+    updatePortfolioSection('projects', (prev) => ({
+      ...prev,
+      projects: [newProj, ...(prev.projects || [])],
+    }))
+    setActiveProjectId(newId)
+  }
+
+  const handleDeleteProject = (projectId, e) => {
+    e?.stopPropagation()
+    playClickSound()
+    updatePortfolioSection('projects', (prev) => ({
+      ...prev,
+      projects: (prev.projects || []).filter((p) => p.id !== projectId),
+    }))
+    if (activeProjectId === projectId) {
+      setActiveProjectId(null)
+    }
+  }
+
+  const handleUpdateTechTag = (projectId, tagIndex, val) => {
+    const trimmed = val.trim()
+    if (!trimmed) return
+    updatePortfolioSection('projects', (prev) => ({
+      ...prev,
+      projects: (prev.projects || []).map((p) => {
+        if (p.id !== projectId) return p
+        const nextTags = [...(p.technologies || [])]
+        nextTags[tagIndex] = trimmed
+        return { ...p, technologies: nextTags }
+      }),
+    }))
+  }
+
+  const handleRemoveTechTag = (projectId, tagIndex, e) => {
+    e?.stopPropagation()
+    playClickSound()
+    updatePortfolioSection('projects', (prev) => ({
+      ...prev,
+      projects: (prev.projects || []).map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              technologies: (p.technologies || []).filter((_, i) => i !== tagIndex),
+            }
+          : p
+      ),
+    }))
+  }
+
+  const handleAddTechTag = (projectId) => {
+    const trimmed = newTechVal.trim()
+    if (!trimmed) {
+      setAddingTechId(null)
+      return
+    }
+    updatePortfolioSection('projects', (prev) => ({
+      ...prev,
+      projects: (prev.projects || []).map((p) =>
+        p.id === projectId
+          ? { ...p, technologies: [...(p.technologies || []), trimmed] }
+          : p
+      ),
+    }))
+    setNewTechVal('')
+    setAddingTechId(null)
   }
 
   return (
@@ -88,47 +197,59 @@ export default function FinderApp() {
 
       {/* Main Finder Body */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Sidebar (Folders) */}
+        {/* Left Sidebar (Folders + Add Project in Admin Mode) */}
         <div className="w-44 sm:w-52 bg-[#121216]/95 border-r border-white/8 p-3 flex flex-col justify-between shrink-0 overflow-y-auto">
-          <div className="space-y-1">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#606070] px-2 py-1">
-              Categories
-            </div>
-            {categories.map((cat) => {
-              const isActive = selectedCategory === cat
-              const count =
-                cat === 'All Projects'
-                  ? allProjects.length
-                  : allProjects.filter((p) => p.category === cat).length
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#606070] px-2 py-1">
+                Categories
+              </div>
+              {categories.map((cat) => {
+                const isActive = selectedCategory === cat
+                const count =
+                  cat === 'All Projects'
+                    ? allProjects.length
+                    : allProjects.filter((p) => p.category === cat).length
 
-              return (
-                <button
-                  key={cat}
-                  onClick={() => handleCategoryClick(cat)}
-                  className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-[#4f9eff] text-black font-semibold shadow-md shadow-blue-500/20'
-                      : 'text-[#a0a0b0] hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    {isActive ? (
-                      <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <Folder className="w-3.5 h-3.5 text-[#4f9eff] shrink-0" />
-                    )}
-                    <span className="truncate">{cat}</span>
-                  </div>
-                  <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-                      isActive ? 'bg-black/20 text-black' : 'text-[#606070]'
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => handleCategoryClick(cat)}
+                    className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center justify-between transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#4f9eff] text-black font-semibold shadow-md shadow-blue-500/20'
+                        : 'text-[#a0a0b0] hover:text-white hover:bg-white/5'
                     }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              )
-            })}
+                    <div className="flex items-center gap-2 truncate">
+                      {isActive ? (
+                        <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <Folder className="w-3.5 h-3.5 text-[#4f9eff] shrink-0" />
+                      )}
+                      <span className="truncate">{cat}</span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                        isActive ? 'bg-black/20 text-black' : 'text-[#606070]'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {isAdminMode && (
+              <button
+                onClick={handleAddProject}
+                className="w-full px-2.5 py-2 rounded-xl bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Project</span>
+              </button>
+            )}
           </div>
 
           {/* Sidebar Footer Hint */}
@@ -145,39 +266,119 @@ export default function FinderApp() {
               <div
                 key={project.id}
                 onClick={() => handleCardClick(project)}
-                className="bg-[#141418]/90 hover:bg-[#181822] border border-white/8 hover:border-[#4f9eff]/40 rounded-xl p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between group shadow-lg"
+                className="bg-[#141418]/90 hover:bg-[#181822] border border-white/8 hover:border-[#4f9eff]/40 rounded-xl p-4 transition-all duration-200 cursor-pointer flex flex-col justify-between group shadow-lg relative"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <h3 className="text-sm font-semibold text-white tracking-tight group-hover:text-[#4f9eff] transition-colors line-clamp-1">
-                      {project.title}
+                    <h3 className="text-sm font-semibold text-white tracking-tight group-hover:text-[#4f9eff] transition-colors flex-1 min-w-0">
+                      <EditableField
+                        value={project.title}
+                        isAdmin={isAdminMode}
+                        onSave={(val) => updateProjectField(project.id, 'title', val)}
+                        inputClassName="text-xs font-semibold"
+                      />
                     </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-[#8e8ea0] border border-white/5 shrink-0">
-                      {project.category}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-[#8e8ea0] border border-white/5">
+                        <EditableField
+                          value={project.category}
+                          isAdmin={isAdminMode}
+                          onSave={(val) => updateProjectField(project.id, 'category', val)}
+                          inputClassName="text-[10px] w-20"
+                        />
+                      </span>
+                      {isAdminMode && (
+                        <button
+                          onClick={(e) => handleDeleteProject(project.id, e)}
+                          title="Delete Project"
+                          className="p-1 rounded-md text-[#6b6b80] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <p className="text-xs text-[#8e8ea0] line-clamp-2 leading-relaxed mb-4">
-                    {project.shortDescription}
-                  </p>
+                  <EditableField
+                    as="p"
+                    multiline
+                    rows={2}
+                    value={project.shortDescription}
+                    isAdmin={isAdminMode}
+                    onSave={(val) => updateProjectField(project.id, 'shortDescription', val)}
+                    className="text-xs text-[#8e8ea0] leading-relaxed mb-4 block"
+                    inputClassName="text-xs"
+                  />
                 </div>
 
                 <div>
                   {/* Tech Tags (Pill Style, Blue Accent) */}
-                  <div className="flex flex-wrap gap-1.5 mb-3.5">
-                    {project.technologies.slice(0, 3).map((tech, idx) => (
+                  <div className="flex flex-wrap items-center gap-1.5 mb-3.5">
+                    {(isAdminMode
+                      ? project.technologies || []
+                      : (project.technologies || []).slice(0, 3)
+                    ).map((tech, idx) => (
                       <span
-                        key={idx}
-                        className="px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#1e1e28] text-[#4f9eff] border border-[#4f9eff]/20"
+                        key={`${tech}-${idx}`}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono bg-[#1e1e28] text-[#4f9eff] border border-[#4f9eff]/20"
                       >
-                        {tech}
+                        <EditableField
+                          value={tech}
+                          isAdmin={isAdminMode}
+                          onSave={(val) => handleUpdateTechTag(project.id, idx, val)}
+                          inputClassName="text-[10px] w-16"
+                        />
+                        {isAdminMode && (
+                          <button
+                            onClick={(e) => handleRemoveTechTag(project.id, idx, e)}
+                            title="Remove tag"
+                            className="text-[#6b6b80] hover:text-rose-400 cursor-pointer"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        )}
                       </span>
                     ))}
-                    {project.technologies.length > 3 && (
+
+                    {!isAdminMode && (project.technologies || []).length > 3 && (
                       <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-white/5 text-[#606070]">
-                        +{project.technologies.length - 3}
+                        +{(project.technologies || []).length - 3}
                       </span>
                     )}
+
+                    {isAdminMode &&
+                      (addingTechId === `card-${project.id}` ? (
+                        <input
+                          type="text"
+                          autoFocus
+                          value={newTechVal}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => setNewTechVal(e.target.value)}
+                          onBlur={() => handleAddTechTag(project.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleAddTechTag(project.id)
+                            if (e.key === 'Escape') {
+                              setNewTechVal('')
+                              setAddingTechId(null)
+                            }
+                          }}
+                          placeholder="Tag..."
+                          className="px-2 py-0.5 rounded-md bg-[#1e1e26] border border-[#4f9eff] text-[10px] font-mono text-white outline-none w-16"
+                        />
+                      ) : (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            playClickSound()
+                            setAddingTechId(`card-${project.id}`)
+                            setNewTechVal('')
+                          }}
+                          title="Add technology tag"
+                          className="px-1.5 py-0.5 rounded-md bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-[10px] font-mono cursor-pointer"
+                        >
+                          <Plus className="w-2.5 h-2.5" />
+                        </button>
+                      ))}
                   </div>
 
                   {/* Card Action Buttons (GitHub & Demo) */}
@@ -188,7 +389,6 @@ export default function FinderApp() {
                     </span>
 
                     <div className="flex items-center gap-1.5">
-                      {/* GitHub Link Button */}
                       {project.githubUrl ? (
                         <a
                           href={project.githubUrl}
@@ -197,7 +397,7 @@ export default function FinderApp() {
                           onClick={(e) => {
                             e.stopPropagation()
                             playClickSound()
-                            useOSStore.getState().notify('Opening GitHub in a new tab...')
+                            notify('Opening GitHub in a new tab...')
                           }}
                           title="Open GitHub Repository"
                           className="p-1.5 rounded-lg bg-[#1e1e24] hover:bg-[#282834] text-[#8e8ea0] hover:text-white transition-colors"
@@ -214,7 +414,6 @@ export default function FinderApp() {
                         </button>
                       )}
 
-                      {/* Live Demo Link Button */}
                       {project.liveDemoUrl ? (
                         <a
                           href={project.liveDemoUrl}
@@ -259,26 +458,47 @@ export default function FinderApp() {
               <div>
                 {/* Header with Title & Close button */}
                 <div className="flex items-start justify-between gap-3 pb-4 border-b border-white/8">
-                  <div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#4f9eff]/15 text-[#4f9eff] border border-[#4f9eff]/30">
-                      {activeProject.category}
+                  <div className="flex-1 min-w-0">
+                    <span className="inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-[#4f9eff]/15 text-[#4f9eff] border border-[#4f9eff]/30">
+                      <EditableField
+                        value={activeProject.category}
+                        isAdmin={isAdminMode}
+                        onSave={(val) => updateProjectField(activeProject.id, 'category', val)}
+                        inputClassName="text-[10px] w-28"
+                      />
                     </span>
                     <h2 className="text-lg font-bold text-white tracking-tight mt-1.5">
-                      {activeProject.title}
+                      <EditableField
+                        value={activeProject.title}
+                        isAdmin={isAdminMode}
+                        onSave={(val) => updateProjectField(activeProject.id, 'title', val)}
+                        inputClassName="text-base font-bold"
+                      />
                     </h2>
                   </div>
 
-                  <button
-                    onClick={handleCloseDetail}
-                    aria-label="Close detail panel"
-                    className="p-1.5 rounded-lg bg-[#1e1e24] hover:bg-[#282834] text-[#8e8ea0] hover:text-white transition-colors cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isAdminMode && (
+                      <button
+                        onClick={(e) => handleDeleteProject(activeProject.id, e)}
+                        title="Delete Project"
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      onClick={handleCloseDetail}
+                      aria-label="Close detail panel"
+                      className="p-1.5 rounded-lg bg-[#1e1e24] hover:bg-[#282834] text-[#8e8ea0] hover:text-white transition-colors cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
-                {/* Screenshot Placeholder (Grey rectangle with project name) */}
-                <div className="my-5 w-full h-44 rounded-xl bg-[#1e1e28] border border-white/10 flex flex-col items-center justify-center text-center p-4 relative overflow-hidden group">
+                {/* Screenshot Placeholder */}
+                <div className="my-5 w-full h-40 rounded-xl bg-[#1e1e28] border border-white/10 flex flex-col items-center justify-center text-center p-4 relative overflow-hidden group">
                   <Layers className="w-8 h-8 text-[#4f9eff]/40 mb-2 group-hover:scale-110 transition-transform" />
                   <span className="text-xs font-mono text-[#a0a0b0] font-medium max-w-xs truncate">
                     {activeProject.title}
@@ -289,24 +509,38 @@ export default function FinderApp() {
                 </div>
 
                 {/* Full Description */}
-                <div className="space-y-3 mb-5">
+                <div className="space-y-2 mb-5">
                   <h3 className="text-xs font-mono uppercase tracking-wider text-[#8e8ea0]">
                     Project Overview
                   </h3>
-                  <p className="text-xs text-[#c8c8d8] leading-relaxed">
-                    {activeProject.fullDescription}
-                  </p>
+                  <EditableField
+                    as="p"
+                    multiline
+                    rows={4}
+                    value={activeProject.fullDescription}
+                    isAdmin={isAdminMode}
+                    onSave={(val) => updateProjectField(activeProject.id, 'fullDescription', val)}
+                    className="text-xs text-[#c8c8d8] leading-relaxed block"
+                    inputClassName="text-xs"
+                  />
                 </div>
 
                 {/* My Contribution */}
-                <div className="space-y-3 mb-5 bg-[#181820] border border-white/5 rounded-xl p-4">
+                <div className="space-y-2 mb-5 bg-[#181820] border border-white/5 rounded-xl p-4">
                   <h3 className="text-xs font-mono uppercase tracking-wider text-[#4f9eff] flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>My Contribution</span>
                   </h3>
-                  <p className="text-xs text-[#b0b0c0] leading-relaxed">
-                    {activeProject.contribution}
-                  </p>
+                  <EditableField
+                    as="p"
+                    multiline
+                    rows={3}
+                    value={activeProject.contribution}
+                    isAdmin={isAdminMode}
+                    onSave={(val) => updateProjectField(activeProject.id, 'contribution', val)}
+                    className="text-xs text-[#b0b0c0] leading-relaxed block"
+                    inputClassName="text-xs"
+                  />
                 </div>
 
                 {/* Technologies Used */}
@@ -314,17 +548,95 @@ export default function FinderApp() {
                   <h3 className="text-xs font-mono uppercase tracking-wider text-[#8e8ea0]">
                     Technologies & Frameworks
                   </h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {activeProject.technologies.map((tech, idx) => (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(activeProject.technologies || []).map((tech, idx) => (
                       <span
-                        key={idx}
-                        className="px-2.5 py-1 rounded-md text-xs font-mono bg-[#1e1e24] text-[#4f9eff] border border-[#4f9eff]/30"
+                        key={`${tech}-${idx}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono bg-[#1e1e24] text-[#4f9eff] border border-[#4f9eff]/30"
                       >
-                        {tech}
+                        <EditableField
+                          value={tech}
+                          isAdmin={isAdminMode}
+                          onSave={(val) => handleUpdateTechTag(activeProject.id, idx, val)}
+                          inputClassName="text-xs w-20"
+                        />
+                        {isAdminMode && (
+                          <button
+                            onClick={(e) => handleRemoveTechTag(activeProject.id, idx, e)}
+                            title="Remove technology"
+                            className="text-[#6b6b80] hover:text-rose-400 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
                       </span>
                     ))}
+
+                    {isAdminMode &&
+                      (addingTechId === `detail-${activeProject.id}` ? (
+                        <input
+                          type="text"
+                          autoFocus
+                          value={newTechVal}
+                          onChange={(e) => setNewTechVal(e.target.value)}
+                          onBlur={() => handleAddTechTag(activeProject.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleAddTechTag(activeProject.id)
+                            if (e.key === 'Escape') {
+                              setNewTechVal('')
+                              setAddingTechId(null)
+                            }
+                          }}
+                          placeholder="Tech..."
+                          className="px-2 py-1 rounded-md bg-[#1e1e26] border border-[#4f9eff] text-xs font-mono text-white outline-none w-24"
+                        />
+                      ) : (
+                        <button
+                          onClick={() => {
+                            playClickSound()
+                            setAddingTechId(`detail-${activeProject.id}`)
+                            setNewTechVal('')
+                          }}
+                          title="Add technology"
+                          className="px-2 py-1 rounded-md bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      ))}
                   </div>
                 </div>
+
+                {/* Editable URLs in Admin Mode */}
+                {isAdminMode && (
+                  <div className="space-y-3 mb-5 p-3.5 rounded-xl bg-[#181820] border border-[#4f9eff]/25 text-xs font-mono">
+                    <div>
+                      <div className="text-[10px] uppercase text-[#6b6b80] mb-1">
+                        GitHub Repository URL
+                      </div>
+                      <EditableField
+                        value={activeProject.githubUrl}
+                        isAdmin={true}
+                        placeholder="https://github.com/..."
+                        onSave={(val) => updateProjectField(activeProject.id, 'githubUrl', val)}
+                        className="text-xs text-[#4f9eff] block break-all"
+                        inputClassName="text-xs"
+                      />
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase text-[#6b6b80] mb-1">
+                        Live Demo URL
+                      </div>
+                      <EditableField
+                        value={activeProject.liveDemoUrl}
+                        isAdmin={true}
+                        placeholder="https://demo.example.com"
+                        onSave={(val) => updateProjectField(activeProject.id, 'liveDemoUrl', val)}
+                        className="text-xs text-emerald-400 block break-all"
+                        inputClassName="text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Bottom Action CTAs */}
@@ -336,7 +648,7 @@ export default function FinderApp() {
                     rel="noopener noreferrer"
                     onClick={() => {
                       playClickSound()
-                      useOSStore.getState().notify('Opening GitHub in a new tab...')
+                      notify('Opening GitHub in a new tab...')
                     }}
                     className="flex-1 py-2.5 px-3 rounded-xl bg-[#1e1e24] hover:bg-[#282832] border border-white/10 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >

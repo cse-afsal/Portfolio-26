@@ -5,6 +5,7 @@ import {
   Wifi,
   Battery,
   Search,
+  Lock,
 } from 'lucide-react'
 import useOSStore from '../store/useOSStore'
 import { playClickSound } from '../utils/sound'
@@ -14,6 +15,9 @@ export default function TopBar() {
   const toggleSound = useOSStore((s) => s.toggleSound)
   const toggleSpotlight = useOSStore((s) => s.toggleSpotlight)
   const setAboutThisOSOpen = useOSStore((s) => s.setAboutThisOSOpen)
+  const isAdminMode = useOSStore((s) => s.isAdminMode)
+  const openApp = useOSStore((s) => s.openApp)
+  const notify = useOSStore((s) => s.notify)
 
   const [timeStr, setTimeStr] = useState('')
   const [dateStr, setDateStr] = useState('')
@@ -52,8 +56,22 @@ export default function TopBar() {
     toggleSpotlight()
   }
 
+  const handleLockClick = () => {
+    playClickSound()
+    if (isAdminMode) {
+      notify('Admin Mode is active. Click any text to edit or Logout in the top banner.')
+    } else {
+      openApp('terminal')
+      notify("Tip: Run 'sudo admin' in Terminal to unlock editing mode.")
+    }
+  }
+
   return (
-    <header className="h-[22px] px-3 w-full bg-[#101014]/95 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between text-[11px] text-[#e8e8f0] select-none z-50 fixed top-0 left-0">
+    <header
+      className={`h-[22px] px-3 w-full bg-[#101014]/95 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between text-[11px] text-[#e8e8f0] select-none z-50 fixed left-0 transition-[top] duration-150 ${
+        isAdminMode ? 'top-[28px]' : 'top-0'
+      }`}
+    >
       {/* Left Menu: Brand that opens About This OS */}
       <div className="flex items-center gap-3">
         <button
@@ -66,8 +84,23 @@ export default function TopBar() {
         </button>
       </div>
 
-      {/* Right Menu: Controls, Wi-Fi, Battery, Clock & Spotlight Search */}
+      {/* Right Menu: Controls, Lock Status, Wi-Fi, Battery, Clock & Spotlight Search */}
       <div className="flex items-center gap-3 text-[10px] font-mono text-[#8e8ea0]">
+        {/* Admin Lock Indicator (grey when visitor, blue when Admin Mode active) */}
+        <button
+          onClick={handleLockClick}
+          title={isAdminMode ? 'Admin Mode Active' : 'Visitor Mode (sudo admin to unlock)'}
+          className="hover:text-white transition-colors cursor-pointer flex items-center gap-1 p-0.5"
+        >
+          <Lock
+            className={`w-3 h-3 transition-colors ${
+              isAdminMode
+                ? 'text-[#4f9eff] drop-shadow-[0_0_6px_rgba(79,158,255,0.85)]'
+                : 'text-[#6b6b80]'
+            }`}
+          />
+        </button>
+
         {/* Spotlight Search Icon Button */}
         <button
           onClick={handleSearchClick}

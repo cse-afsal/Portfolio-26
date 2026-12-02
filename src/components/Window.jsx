@@ -12,6 +12,8 @@ export default function Window({ id, title, icon: Icon, children }) {
   const minimizeApp = useOSStore((s) => s.minimizeApp)
   const toggleMaximizeApp = useOSStore((s) => s.toggleMaximizeApp)
   const updateWindowPosition = useOSStore((s) => s.updateWindowPosition)
+  const isAdminMode = useOSStore((s) => s.isAdminMode)
+  const topOffset = isAdminMode ? 50 : 22
 
   const dragControls = useDragControls()
   const windowRef = useRef(null)
@@ -97,7 +99,7 @@ export default function Window({ id, title, icon: Icon, children }) {
               const rawY = posY + info.offset.y
               // Prevent window from being dragged off-screen
               const clampedX = Math.max(0, Math.min(screenW - 140, rawX))
-              const clampedY = Math.max(20, Math.min(screenH - 100, rawY))
+              const clampedY = Math.max(topOffset, Math.min(screenH - 100, rawY))
               updateWindowPosition(id, { x: clampedX, y: clampedY })
             }
           }}
@@ -106,10 +108,10 @@ export default function Window({ id, title, icon: Icon, children }) {
             position: 'absolute',
             ...(isMaximized
               ? {
-                  top: 20,
+                  top: topOffset,
                   left: 0,
                   width: '100vw',
-                  height: 'calc(100vh - 20px - 65px)',
+                  height: `calc(100vh - ${topOffset}px - 65px)`,
                 }
               : {
                   left: posX,

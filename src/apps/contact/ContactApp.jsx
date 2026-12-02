@@ -9,11 +9,13 @@ import {
   RefreshCw,
   AlertCircle,
   ShieldCheck,
+  Plus,
+  Trash2,
 } from 'lucide-react'
 import { GithubIcon, LinkedinIcon, KaggleIcon } from '../../components/BrandIcons'
-import contactData from '../../data/contact.json'
 import useOSStore from '../../store/useOSStore'
 import { playClickSound } from '../../utils/sound'
+import EditableField from '../../components/EditableField'
 
 const CHANNEL_ICONS = {
   email: Mail,
@@ -25,6 +27,10 @@ const CHANNEL_ICONS = {
 
 export default function ContactApp() {
   const notify = useOSStore((s) => s.notify)
+  const isAdminMode = useOSStore((s) => s.isAdminMode)
+  const contactData = useOSStore((s) => s.portfolioData.contact)
+  const aboutAvatar = useOSStore((s) => s.portfolioData.about.avatarBase64)
+  const updatePortfolioSection = useOSStore((s) => s.updatePortfolioSection)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -42,6 +48,46 @@ export default function ContactApp() {
     if (link.id === 'github' || link.name?.toLowerCase().includes('github')) {
       notify('Opening GitHub in a new tab...')
     }
+  }
+
+  const updateContactField = (field, value) => {
+    updatePortfolioSection('contact', (prev) => ({
+      ...prev,
+      [field]: value,
+    }))
+  }
+
+  const updateContactLink = (idx, field, value) => {
+    updatePortfolioSection('contact', (prev) => ({
+      ...prev,
+      links: (prev.links || []).map((link, i) =>
+        i === idx ? { ...link, [field]: value } : link
+      ),
+    }))
+  }
+
+  const handleAddContactLink = () => {
+    playClickSound()
+    updatePortfolioSection('contact', (prev) => ({
+      ...prev,
+      links: [
+        ...(prev.links || []),
+        {
+          id: `custom-${Date.now()}`,
+          name: 'Website / Link',
+          handle: 'example.com/afsal',
+          url: 'https://example.com',
+        },
+      ],
+    }))
+  }
+
+  const handleDeleteContactLink = (idx) => {
+    playClickSound()
+    updatePortfolioSection('contact', (prev) => ({
+      ...prev,
+      links: (prev.links || []).filter((_, i) => i !== idx),
+    }))
   }
 
   const handleSubmit = async (e) => {
@@ -79,7 +125,6 @@ export default function ContactApp() {
         notify('Transmission error. Check details in Mail.', 'error')
       }
     } else {
-      // Demo simulation mode when no endpoint is configured
       setTimeout(() => {
         setSendingState('sent')
         notify(
@@ -103,23 +148,46 @@ export default function ContactApp() {
         <div className="lg:col-span-5 bg-[#141418]/90 border border-white/8 rounded-2xl p-6 shadow-xl space-y-5">
           {/* Avatar & Info */}
           <div className="flex items-center gap-4 pb-4 border-b border-white/8">
-            <div className="relative group">
-              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#1e2840] to-[#121624] border-2 border-[#4f9eff]/40 flex items-center justify-center text-lg font-bold font-mono text-[#4f9eff] shadow-xl glow-accent-subtle">
-                {contactData.initials || 'AM'}
-              </div>
+            <div className="relative group shrink-0">
+              {aboutAvatar ? (
+                <img
+                  src={aboutAvatar}
+                  alt={contactData.name || 'Afsal'}
+                  className="w-14 h-14 rounded-full object-cover border-2 border-[#4f9eff]/50 shadow-xl glow-accent-subtle"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[#1e2840] to-[#121624] border-2 border-[#4f9eff]/40 flex items-center justify-center text-lg font-bold font-mono text-[#4f9eff] shadow-xl glow-accent-subtle">
+                  {contactData.initials || 'AM'}
+                </div>
+              )}
               <div className="absolute inset-0 rounded-full bg-[#4f9eff]/15 blur-lg pointer-events-none" />
             </div>
 
-            <div>
+            <div className="min-w-0 flex-1">
               <h2 className="text-lg font-bold text-white tracking-tight">
-                {contactData.name || 'Afsal'}
+                <EditableField
+                  value={contactData.name || 'Afsal'}
+                  isAdmin={isAdminMode}
+                  onSave={(val) => updateContactField('name', val)}
+                  inputClassName="text-base font-bold"
+                />
               </h2>
               <p className="text-xs text-[#4f9eff] font-medium mt-0.5">
-                {contactData.role || 'AI/ML Engineer'}
+                <EditableField
+                  value={contactData.role || 'AI/ML Engineer'}
+                  isAdmin={isAdminMode}
+                  onSave={(val) => updateContactField('role', val)}
+                  inputClassName="text-xs"
+                />
               </p>
               <div className="text-[10px] font-mono text-emerald-400 mt-1 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{contactData.status || 'Available for inquiries'}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <EditableField
+                  value={contactData.status || 'Available for inquiries'}
+                  isAdmin={isAdminMode}
+                  onSave={(val) => updateContactField('status', val)}
+                  inputClassName="text-[10px]"
+                />
               </div>
             </div>
           </div>
@@ -134,8 +202,65 @@ export default function ContactApp() {
               </span>
             </div>
 
-            {(contactData.links || []).map((link) => {
+            {(contactData.links || []).map((link, idx) => {
               const Icon = CHANNEL_ICONS[link.id] || ExternalLink
+
+              if (isAdminMode) {
+                return (
+                  <div
+                    key={link.id || idx}
+                    className="w-full p-2.5 rounded-xl bg-[#1e1e24]/80 border border-white/10 text-[#c8c8d8] space-y-1.5 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <div className="w-7 h-7 rounded-lg bg-[#141418] border border-white/10 flex items-center justify-center text-[#4f9eff] shrink-0">
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <EditableField
+                            value={link.name}
+                            isAdmin={true}
+                            onSave={(val) => updateContactLink(idx, 'name', val)}
+                            className="text-xs font-semibold text-white block"
+                            inputClassName="text-xs font-semibold"
+                          />
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleDeleteContactLink(idx)}
+                        title="Remove contact method"
+                        className="p-1 rounded-md text-[#6b6b80] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="pl-9 space-y-1 text-[11px] font-mono">
+                      <div>
+                        <EditableField
+                          value={link.handle}
+                          isAdmin={true}
+                          placeholder="Display handle..."
+                          onSave={(val) => updateContactLink(idx, 'handle', val)}
+                          className="text-[#a0a0b0] block truncate"
+                          inputClassName="text-[11px]"
+                        />
+                      </div>
+                      <div>
+                        <EditableField
+                          value={link.url}
+                          isAdmin={true}
+                          placeholder="https://... or mailto:..."
+                          onSave={(val) => updateContactLink(idx, 'url', val)}
+                          className="text-[10px] text-[#4f9eff] block truncate"
+                          inputClassName="text-[10px]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )
+              }
+
               return (
                 <a
                   key={link.id || link.name}
@@ -163,6 +288,16 @@ export default function ContactApp() {
                 </a>
               )
             })}
+
+            {isAdminMode && (
+              <button
+                onClick={handleAddContactLink}
+                className="w-full py-2 px-3 rounded-xl bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer mt-2"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>+ Add Contact Method</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -281,7 +416,6 @@ export default function ContactApp() {
                   <div className="text-xs font-mono text-[#a0a0b0]">
                     Dispatching transmission via mail client...
                   </div>
-                  {/* Fake sending progress bar */}
                   <div className="w-56 h-1.5 bg-[#1e1e24] rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: '0%' }}

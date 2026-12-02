@@ -23,6 +23,43 @@
   3. *Static Geometric*: Minimalist dark isometric grid with coordinate nodes.
 - **Mobile Responsive Fallback:** Clean, high-contrast mobile portfolio layout on screens `< 768px` with an instant toggle button to switch into the Desktop OS mode.
 - **Real PDF Resume Download:** Wired to both the desktop shortcut `Resume.pdf` and the About Me profile card.
+- **Browser Admin Mode (`sudo admin`):** Terminal-authenticated inline CMS mode enabling live in-place editing, image/PDF uploads, and `localStorage` persistence.
+
+---
+
+## 🔐 Admin Mode & Inline Editing
+
+AFSAL OS includes an interactive **Admin Mode** that lets you edit portfolio content directly inside the browser without touching code or JSON files.
+
+### Setup
+1. Copy `.env.example` to `.env` (`.env` is already listed in `.gitignore`):
+   ```bash
+   cp .env.example .env
+   ```
+2. Set your admin password in `.env`:
+   ```env
+   VITE_ADMIN_PASSWORD=your_secure_password
+   ```
+3. Restart the dev server or rebuild (`npm run build`). At build/dev time, `vite.config.js` hashes `VITE_ADMIN_PASSWORD` using **SHA-256** and injects only the hex digest (`__ADMIN_PASSWORD_HASH__`) — **the plaintext password is never included in the JS bundle**.
+
+### Usage
+- Open **Terminal** and run:
+  ```bash
+  sudo admin
+  ```
+- Enter your password (`•` masked input). After 3 incorrect attempts, authentication locks for **30 seconds** with a live countdown.
+- Once active:
+  - A persistent blue Admin Banner appears at the top (`🔐 Admin Mode Active | Click any content to edit | [Save All] [Logout]`), and the lock icon in the menubar turns electric blue.
+  - Hovering over editable text across **About Me**, **Skills.exe**, **Finder**, **Education**, **Achievements**, and **Mail — Contact** highlights fields with a dashed blue outline. Click to edit, add, or delete items.
+  - Click the profile avatar in **About Me** to upload a custom photo (saved as base64).
+  - Click **Download Resume** → **Replace Resume** to upload a custom PDF.
+  - Click **[Save All]** in the top banner to persist all edits under `localStorage` key `afsal_os_data`.
+  - Run `logout` in Terminal (or click **[Logout]**) to return to normal visitor view.
+  - Right-click the desktop and choose **Reset to Default** to clear `afsal_os_data` and restore the original JSON files.
+
+> **Security & Storage Notes:**
+> - **UI-Only Security:** Because this is a static frontend portfolio with no backend database, Admin Mode is intended for **UI-only convenience editing in your own browser** (`localStorage`), **not** a production server-side authentication or multi-user CMS system.
+> - **PDF Storage Size Limit:** Uploaded avatars and PDFs are stored in `localStorage` as base64 strings (~5 MB browser quota). Large PDFs may hit `localStorage` size limits; if you need to store multi-megabyte documents in the browser, consider upgrading storage from `localStorage` to **IndexedDB** (`idb-keyval` or native IndexedDB API).
 
 ---
 
