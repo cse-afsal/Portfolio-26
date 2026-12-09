@@ -40,6 +40,7 @@ const VALID_APPS = [
   'achievements',
   'contact',
   'finder',
+  'wallpapers',
 ]
 
 export default function TerminalApp() {
@@ -71,15 +72,13 @@ export default function TerminalApp() {
   const [historyIndex, setHistoryIndex] = useState(-1)
   const [isAccessGranted, setIsAccessGranted] = useState(false)
 
-  // Admin auth state
-  const [authPhase, setAuthPhase] = useState('idle') // 'idle' | 'password' | 'verifying'
+  const [authPhase, setAuthPhase] = useState('idle')
   const [failedAttempts, setFailedAttempts] = useState(0)
   const [lockoutSeconds, setLockoutSeconds] = useState(0)
 
   const terminalEndRef = useRef(null)
   const inputRef = useRef(null)
 
-  // Lockout 1-second countdown timer
   useEffect(() => {
     if (lockoutSeconds <= 0) return
     const timer = setInterval(() => {
@@ -94,12 +93,10 @@ export default function TerminalApp() {
     return () => clearInterval(timer)
   }, [lockoutSeconds])
 
-  // Auto-scroll to bottom whenever output changes
   useEffect(() => {
     terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [history, isAccessGranted, authPhase, lockoutSeconds])
 
-  // Focus input on click anywhere or when terminal becomes active
   const focusInput = useCallback(() => {
     inputRef.current?.focus()
   }, [])
@@ -180,7 +177,6 @@ export default function TerminalApp() {
     const baseCmd = parts[0]
     const args = parts.slice(1).join(' ')
 
-    // Special case: sudo admin
     if (lower === 'sudo admin') {
       if (lockoutSeconds > 0) {
         setHistory((prev) => [
@@ -201,7 +197,6 @@ export default function TerminalApp() {
         ])
         return
       }
-      // Clear terminal and prompt for password
       setHistory([
         {
           type: 'auth_header',
@@ -212,7 +207,6 @@ export default function TerminalApp() {
       return
     }
 
-    // Special case: logout
     if (lower === 'logout') {
       if (isAdminMode) {
         logoutAdminMode()
@@ -231,7 +225,6 @@ export default function TerminalApp() {
       return
     }
 
-    // Special case: sudo hire afsal
     if (lower === 'sudo hire afsal') {
       setHistory((prev) => [
         ...prev,
@@ -478,30 +471,30 @@ export default function TerminalApp() {
   }
 
   const CATEGORY_COLORS = {
-    Languages: 'text-[#4f9eff]',
-    Frontend: 'text-[#38bdf8]',
-    Backend: 'text-[#818cf8]',
-    Databases: 'text-[#a78bfa]',
-    Tools: 'text-[#34d399]',
-    'Currently Learning': 'text-[#fbbf24]',
+    Languages: 'text-[var(--accent)]',
+    Frontend: 'text-cyan-500',
+    Backend: 'text-indigo-500',
+    Databases: 'text-purple-500',
+    Tools: 'text-emerald-500',
+    'Currently Learning': 'text-amber-500',
   }
 
   return (
     <div
       onClick={focusInput}
       style={{
-        backgroundColor: '#0d0d0f',
+        backgroundColor: 'var(--terminal-bg)',
         backgroundImage:
-          'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28) 1px, transparent 1px, transparent 2px)',
+          'repeating-linear-gradient(0deg, var(--terminal-scanline), var(--terminal-scanline) 1px, transparent 1px, transparent 2px)',
       }}
-      className="flex-1 w-full h-full overflow-y-auto p-4 md:p-6 font-mono text-xs md:text-sm select-text flex flex-col justify-start cursor-text"
+      className="flex-1 w-full h-full overflow-y-auto p-4 md:p-6 font-mono text-xs md:text-sm select-text flex flex-col justify-start cursor-text text-[var(--terminal-text)] transition-colors duration-300"
     >
       {/* History Items */}
       <div className="space-y-3.5">
         {history.map((item, idx) => {
           if (item.type === 'boot') {
             return (
-              <div key={idx} className="text-[#a0a0b0] space-y-1 mb-4 leading-relaxed">
+              <div key={idx} className="text-[var(--terminal-output)] space-y-1 mb-4 leading-relaxed">
                 {item.lines.map((line, lIdx) => (
                   <div key={lIdx}>{line}</div>
                 ))}
@@ -511,9 +504,9 @@ export default function TerminalApp() {
 
           if (item.type === 'auth_header') {
             return (
-              <div key={idx} className="space-y-1 mb-2 pb-2 border-b border-white/10">
+              <div key={idx} className="space-y-1 mb-2 pb-2 border-b border-[var(--border)]">
                 {item.lines.map((line, lIdx) => (
-                  <div key={lIdx} className="text-[#4f9eff] font-bold tracking-wide">
+                  <div key={lIdx} className="text-[var(--accent)] font-bold tracking-wide">
                     {line}
                   </div>
                 ))}
@@ -524,15 +517,15 @@ export default function TerminalApp() {
           if (item.type === 'prompt_echo') {
             return (
               <div key={idx} className="flex items-center gap-2">
-                <span className="text-[#4f9eff] font-semibold shrink-0">{item.label}</span>
-                <span className="text-[#e8e8f0] tracking-widest">{item.masked}</span>
+                <span className="text-[var(--accent)] font-semibold shrink-0">{item.label}</span>
+                <span className="text-[var(--terminal-text)] tracking-widest">{item.masked}</span>
               </div>
             )
           }
 
           if (item.type === 'admin_ok') {
             return (
-              <div key={idx} className="text-emerald-400 font-semibold pl-1">
+              <div key={idx} className="text-[var(--status-success)] font-semibold pl-1">
                 {item.msg}
               </div>
             )
@@ -540,7 +533,7 @@ export default function TerminalApp() {
 
           if (item.type === 'muted') {
             return (
-              <div key={idx} className="text-[#6b6b80] pl-1 text-xs">
+              <div key={idx} className="text-[var(--text-muted)] pl-1 text-xs">
                 {item.msg}
               </div>
             )
@@ -549,23 +542,23 @@ export default function TerminalApp() {
           if (item.type === 'cmd') {
             return (
               <div key={idx} className="flex items-center gap-2">
-                <span className="text-[#4f9eff] font-semibold shrink-0">
+                <span className="text-[var(--accent)] font-semibold shrink-0">
                   {item.isAdmin ? 'root@afsal-os:~#' : 'afsal@portfolio:~$'}
                 </span>
-                <span className="text-[#e8e8f0]">{item.cmd}</span>
+                <span className="text-[var(--terminal-text)]">{item.cmd}</span>
               </div>
             )
           }
 
           if (item.type === 'help') {
             return (
-              <div key={idx} className="text-[#a0a0b0] space-y-2 pl-2">
-                <div className="text-white font-semibold mb-1">Available commands:</div>
+              <div key={idx} className="text-[var(--terminal-output)] space-y-2 pl-2">
+                <div className="text-[var(--terminal-text)] font-semibold mb-1">Available commands:</div>
                 <div className="grid grid-cols-1 gap-1">
                   {item.commands.map((c, cIdx) => (
                     <div key={cIdx} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                      <span className="text-[#4f9eff] font-bold w-36 shrink-0">{c.name}</span>
-                      <span className="text-[#8e8ea0]">{c.desc}</span>
+                      <span className="text-[var(--accent)] font-bold w-36 shrink-0">{c.name}</span>
+                      <span className="text-[var(--terminal-output)]">{c.desc}</span>
                     </div>
                   ))}
                 </div>
@@ -575,11 +568,11 @@ export default function TerminalApp() {
 
           if (item.type === 'whoami') {
             return (
-              <div key={idx} className="text-[#a0a0b0] space-y-2 pl-2 max-w-2xl leading-relaxed">
-                <div className="text-white font-semibold">
-                  {item.name} — <span className="text-[#4f9eff]">{item.role}</span> ({item.location})
+              <div key={idx} className="text-[var(--terminal-output)] space-y-2 pl-2 max-w-2xl leading-relaxed">
+                <div className="text-[var(--terminal-text)] font-semibold">
+                  {item.name} — <span className="text-[var(--accent)]">{item.role}</span> ({item.location})
                 </div>
-                <p className="text-[#a0a0b0]">{item.bio}</p>
+                <p className="text-[var(--terminal-output)]">{item.bio}</p>
               </div>
             )
           }
@@ -587,19 +580,19 @@ export default function TerminalApp() {
           if (item.type === 'skills') {
             return (
               <div key={idx} className="space-y-3 pl-2 max-w-3xl">
-                <div className="text-white font-semibold mb-1">Technical Skills by Category:</div>
+                <div className="text-[var(--terminal-text)] font-semibold mb-1">Technical Skills by Category:</div>
                 {Object.entries(item.categories || {}).map(([cat, list]) => {
-                  const colorClass = CATEGORY_COLORS[cat] || 'text-[#4f9eff]'
+                  const colorClass = CATEGORY_COLORS[cat] || 'text-[var(--accent)]'
                   return (
                     <div key={cat} className="space-y-1">
                       <div className={`${colorClass} font-bold text-xs uppercase tracking-wider`}>
                         {cat}
                       </div>
-                      <div className="text-[#a0a0b0] flex flex-wrap gap-2 pl-2">
+                      <div className="flex flex-wrap gap-2 pl-2">
                         {list.map((skill, sIdx) => (
                           <span
                             key={sIdx}
-                            className="bg-[#14141c] border border-white/5 px-2 py-0.5 rounded text-[11px] text-[#e8e8f0]"
+                            className="bg-[var(--bg-surface)] border border-[var(--border)] px-2 py-0.5 rounded text-[11px] text-[var(--terminal-text)]"
                           >
                             {skill}
                           </span>
@@ -615,23 +608,23 @@ export default function TerminalApp() {
           if (item.type === 'projects') {
             return (
               <div key={idx} className="space-y-3 pl-2 max-w-3xl">
-                <div className="text-white font-semibold mb-1">Featured Projects:</div>
+                <div className="text-[var(--terminal-text)] font-semibold mb-1">Featured Projects:</div>
                 <div className="space-y-2.5">
                   {item.projects.map((p, pIdx) => (
-                    <div key={pIdx} className="border-l-2 border-[#4f9eff]/40 pl-3 py-0.5 space-y-0.5">
-                      <div className="text-white font-semibold flex items-center gap-2">
+                    <div key={pIdx} className="border-l-2 border-[var(--accent-border)] pl-3 py-0.5 space-y-0.5">
+                      <div className="text-[var(--terminal-text)] font-semibold flex items-center gap-2">
                         <span>{p.title}</span>
                         {p.badge && (
-                          <span className="text-[10px] text-[#4f9eff] bg-[#4f9eff]/10 px-1.5 py-0.2 rounded border border-[#4f9eff]/20">
+                          <span className="text-[10px] text-[var(--accent)] bg-[var(--accent-soft)] px-1.5 py-0.2 rounded border border-[var(--accent-border)]">
                             {p.badge}
                           </span>
                         )}
                       </div>
-                      <p className="text-[#8e8ea0] text-[11px]">{p.shortDescription || p.summary}</p>
+                      <p className="text-[var(--terminal-output)] text-[11px]">{p.shortDescription || p.summary}</p>
                     </div>
                   ))}
                 </div>
-                <div className="text-[#4f9eff] text-xs pt-1">
+                <div className="text-[var(--accent)] text-xs pt-1">
                   💡 Hint: Type &apos;open finder&apos; or click Finder in the dock for full details and live demos.
                 </div>
               </div>
@@ -641,14 +634,14 @@ export default function TerminalApp() {
           if (item.type === 'education') {
             return (
               <div key={idx} className="space-y-3 pl-2 max-w-2xl">
-                <div className="text-white font-semibold mb-1">Academic Background:</div>
+                <div className="text-[var(--terminal-text)] font-semibold mb-1">Academic Background:</div>
                 {item.items.map((edu, eIdx) => (
-                  <div key={eIdx} className="border-l-2 border-[#818cf8]/50 pl-3 py-1 space-y-0.5">
-                    <div className="text-white font-semibold">{edu.degree}</div>
-                    <div className="text-[#4f9eff] text-xs">
+                  <div key={eIdx} className="border-l-2 border-[var(--accent-border)] pl-3 py-1 space-y-0.5">
+                    <div className="text-[var(--terminal-text)] font-semibold">{edu.degree}</div>
+                    <div className="text-[var(--accent)] text-xs">
                       {edu.institution} • {edu.yearRange || edu.period}
                     </div>
-                    <p className="text-[#8e8ea0] text-[11px] mt-0.5">{edu.description || edu.details}</p>
+                    <p className="text-[var(--terminal-output)] text-[11px] mt-0.5">{edu.description || edu.details}</p>
                   </div>
                 ))}
               </div>
@@ -658,16 +651,16 @@ export default function TerminalApp() {
           if (item.type === 'contact') {
             return (
               <div key={idx} className="space-y-2 pl-2">
-                <div className="text-white font-semibold mb-1">Contact & Verification Channels:</div>
+                <div className="text-[var(--terminal-text)] font-semibold mb-1">Contact &amp; Verification Channels:</div>
                 <div className="space-y-1.5">
                   {item.links.map((link, lIdx) => (
                     <div key={lIdx} className="flex items-center gap-3">
-                      <span className="text-[#8e8ea0] w-24 shrink-0">{link.name}:</span>
+                      <span className="text-[var(--text-muted)] w-24 shrink-0">{link.name}:</span>
                       <a
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#4f9eff] hover:underline hover:text-[#78b7ff] transition-colors"
+                        className="text-[var(--accent)] hover:underline transition-colors"
                       >
                         {link.handle}
                       </a>
@@ -681,67 +674,67 @@ export default function TerminalApp() {
           if (item.type === 'neofetch') {
             return (
               <div key={idx} className="pl-2 py-2 flex flex-col sm:flex-row items-start gap-6">
-                <pre className="text-[#4f9eff] font-mono text-xs leading-none select-none shrink-0 font-bold">
+                <pre className="text-[var(--accent)] font-mono text-xs leading-none select-none shrink-0 font-bold">
                   {ASCII_LOGO.join('\n')}
                 </pre>
 
                 <div className="space-y-1 text-xs">
-                  <div className="text-white font-bold tracking-wide">
-                    afsal<span className="text-[#4f9eff]">@</span>portfolio
+                  <div className="text-[var(--terminal-text)] font-bold tracking-wide">
+                    afsal<span className="text-[var(--accent)]">@</span>portfolio
                   </div>
-                  <div className="text-[#404050] text-[11px]">------------------------</div>
+                  <div className="text-[var(--text-muted)] text-[11px]">------------------------</div>
                   <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">OS:</span>
-                    <span className="text-[#e8e8f0]">{item.data.os}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">Role:</span>
-                    <span className="text-[#e8e8f0]">{item.data.role}</span>
+                    <span className="text-[var(--accent)] font-semibold w-24">OS:</span>
+                    <span className="text-[var(--terminal-text)]">{item.data.os}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">Stack:</span>
-                    <span className="text-[#e8e8f0]">{item.data.stack}</span>
+                    <span className="text-[var(--accent)] font-semibold w-24">Role:</span>
+                    <span className="text-[var(--terminal-text)]">{item.data.role}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">Status:</span>
-                    <span className="text-emerald-400 font-semibold">{item.data.status}</span>
+                    <span className="text-[var(--accent)] font-semibold w-24">Stack:</span>
+                    <span className="text-[var(--terminal-text)]">{item.data.stack}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">Location:</span>
-                    <span className="text-[#e8e8f0]">{item.data.location}</span>
+                    <span className="text-[var(--accent)] font-semibold w-24">Status:</span>
+                    <span className="text-[var(--status-success)] font-semibold">{item.data.status}</span>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">GitHub:</span>
+                    <span className="text-[var(--accent)] font-semibold w-24">Location:</span>
+                    <span className="text-[var(--terminal-text)]">{item.data.location}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <span className="text-[var(--accent)] font-semibold w-24">GitHub:</span>
                     <a
                       href={item.data.github}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#4f9eff] hover:underline"
+                      className="text-[var(--accent)] hover:underline"
                     >
                       {item.data.github}
                     </a>
                   </div>
                   <div className="flex gap-2">
-                    <span className="text-[#4f9eff] font-semibold w-24">LinkedIn:</span>
+                    <span className="text-[var(--accent)] font-semibold w-24">LinkedIn:</span>
                     <a
                       href={item.data.linkedin}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#4f9eff] hover:underline"
+                      className="text-[var(--accent)] hover:underline"
                     >
                       {item.data.linkedin}
                     </a>
                   </div>
 
                   <div className="flex gap-1.5 pt-2">
-                    <span className="w-4 h-3 bg-[#0d0d0f] border border-white/10" />
+                    <span className="w-4 h-3 bg-[var(--bg-base)] border border-[var(--border)]" />
                     <span className="w-4 h-3 bg-[#ff6b6b]" />
                     <span className="w-4 h-3 bg-[#27c93f]" />
                     <span className="w-4 h-3 bg-[#fbbf24]" />
-                    <span className="w-4 h-3 bg-[#4f9eff]" />
+                    <span className="w-4 h-3 bg-[var(--accent)]" />
                     <span className="w-4 h-3 bg-[#818cf8]" />
                     <span className="w-4 h-3 bg-[#38bdf8]" />
-                    <span className="w-4 h-3 bg-[#e8e8f0]" />
+                    <span className="w-4 h-3 bg-[var(--text-primary)]" />
                   </div>
                 </div>
               </div>
@@ -754,11 +747,11 @@ export default function TerminalApp() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="inline-block px-3 py-1 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold tracking-wider rounded"
+                  className="inline-block px-3 py-1 bg-emerald-500/15 border border-emerald-500/40 text-[var(--status-success)] font-bold tracking-wider rounded"
                 >
                   [ ACCESS GRANTED ]
                 </motion.div>
-                <div className="text-emerald-300 font-semibold text-xs">
+                <div className="text-[var(--status-success)] font-semibold text-xs">
                   Smart choice. Opening contact...
                 </div>
               </div>
@@ -767,7 +760,7 @@ export default function TerminalApp() {
 
           if (item.type === 'success') {
             return (
-              <div key={idx} className="text-emerald-400 pl-2">
+              <div key={idx} className="text-[var(--status-success)] pl-2">
                 {item.msg}
               </div>
             )
@@ -775,7 +768,7 @@ export default function TerminalApp() {
 
           if (item.type === 'error') {
             return (
-              <div key={idx} className="text-[#ff6b6b] pl-2">
+              <div key={idx} className="text-[var(--terminal-error)] pl-2">
                 {item.msg}
               </div>
             )
@@ -787,13 +780,12 @@ export default function TerminalApp() {
 
       {/* Lockout Countdown Banner */}
       {lockoutSeconds > 0 ? (
-        <div className="mt-3.5 px-3 py-2 rounded-lg bg-[#ff6b6b]/10 border border-[#ff6b6b]/30 text-[#ff6b6b] text-xs font-mono shrink-0">
+        <div className="mt-3.5 px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[var(--terminal-error)] text-xs font-mono shrink-0">
           [ LOCKED ] Too many failed attempts. Authentication locked for {lockoutSeconds}s...
         </div>
       ) : (
-        /* Active Command / Password Input Line */
         <div className="flex items-center gap-2 mt-3.5 shrink-0">
-          <span className="text-[#4f9eff] font-semibold shrink-0 select-none">
+          <span className="text-[var(--accent)] font-semibold shrink-0 select-none">
             {authPhase === 'password'
               ? 'Enter password:'
               : authPhase === 'verifying'
@@ -805,19 +797,18 @@ export default function TerminalApp() {
           <div className="relative flex-1 flex items-center">
             {authPhase === 'password' ? (
               <div className="relative w-full flex items-center">
-                {/* Hidden native password input for secure masking, rendered with crisp • bullets */}
                 <input
                   ref={inputRef}
                   type="password"
                   value={inputVal}
                   onChange={(e) => setInputVal(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  className="w-full bg-transparent text-transparent caret-[#4f9eff] outline-none border-none p-0 font-mono text-xs md:text-sm tracking-widest"
+                  className="w-full bg-transparent text-transparent caret-[var(--accent)] outline-none border-none p-0 font-mono text-xs md:text-sm tracking-widest"
                   autoFocus
                   spellCheck={false}
                   autoComplete="off"
                 />
-                <span className="pointer-events-none absolute left-0 top-0 text-[#e8e8f0] font-mono text-xs md:text-sm tracking-widest">
+                <span className="pointer-events-none absolute left-0 top-0 text-[var(--terminal-text)] font-mono text-xs md:text-sm tracking-widest">
                   {'•'.repeat(inputVal.length)}
                 </span>
               </div>
@@ -829,7 +820,7 @@ export default function TerminalApp() {
                 disabled={authPhase === 'verifying'}
                 onChange={(e) => setInputVal(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="w-full bg-transparent text-[#e8e8f0] outline-none border-none p-0 font-mono text-xs md:text-sm caret-[#4f9eff]"
+                className="w-full bg-transparent text-[var(--terminal-text)] outline-none border-none p-0 font-mono text-xs md:text-sm caret-[var(--accent)]"
                 autoFocus
                 spellCheck={false}
                 autoComplete="off"

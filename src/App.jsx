@@ -9,6 +9,7 @@ import {
   Mail,
   FolderTree,
   FileCode,
+  Image as ImageIcon,
   Smartphone,
 } from 'lucide-react'
 import useOSStore from './store/useOSStore'
@@ -32,12 +33,13 @@ const SkillsApp = lazy(() => import('./apps/skills/SkillsApp'))
 const EducationApp = lazy(() => import('./apps/education/EducationApp'))
 const AchievementsApp = lazy(() => import('./apps/achievements/AchievementsApp'))
 const ContactApp = lazy(() => import('./apps/contact/ContactApp'))
+const WallpapersApp = lazy(() => import('./apps/wallpapers/WallpapersApp'))
 const ReadmeViewer = lazy(() => import('./components/ReadmeViewer'))
 
 function WindowLoader() {
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center space-y-3 font-mono text-xs text-[#8e8ea0] select-none">
-      <div className="w-6 h-6 rounded-full border-2 border-[#4f9eff] border-t-transparent animate-spin" />
+    <div className="w-full h-full flex flex-col items-center justify-center space-y-3 font-mono text-xs text-[var(--text-muted)] select-none">
+      <div className="w-6 h-6 rounded-full border-2 border-[var(--accent)] border-t-transparent animate-spin" />
       <span>Loading application...</span>
     </div>
   )
@@ -61,13 +63,12 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // If on mobile viewport and user has not chosen desktop view, render mobile layout
   if (isMobileScreen && !forceDesktop) {
     return <MobilePortfolio onSwitchToDesktop={() => setForceDesktop(true)} />
   }
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-[#09090c] text-[#e8e8f0] font-sans select-none flex flex-col relative">
+    <div className="w-screen h-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans select-none flex flex-col relative transition-colors duration-300">
       {/* 1. Animated Boot Sequence */}
       {!isBooted && (
         <BootScreen onBootComplete={() => setBooted(true)} />
@@ -77,7 +78,7 @@ export default function App() {
       {isMobileScreen && forceDesktop && (
         <button
           onClick={() => setForceDesktop(false)}
-          className="fixed bottom-20 left-4 z-50 px-3 py-1.5 rounded-full bg-[#1e1e24]/90 backdrop-blur-md border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono shadow-2xl flex items-center gap-1.5 cursor-pointer"
+          className="fixed bottom-20 left-4 z-50 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--accent-border)] text-[var(--accent)] text-xs font-mono shadow-2xl flex items-center gap-1.5 cursor-pointer"
         >
           <Smartphone className="w-3.5 h-3.5" />
           <span>Mobile View</span>
@@ -104,7 +105,6 @@ export default function App() {
           }`}
         >
           <Desktop>
-            {/* Windows Layer with Lazy Loading */}
             <Window id="terminal" title="Terminal — zsh" icon={Terminal}>
               <Suspense fallback={<WindowLoader />}>
                 <TerminalApp />
@@ -144,6 +144,12 @@ export default function App() {
             <Window id="contact" title="Mail — Contact Afsal" icon={Mail}>
               <Suspense fallback={<WindowLoader />}>
                 <ContactApp />
+              </Suspense>
+            </Window>
+
+            <Window id="wallpapers" title="Wallpapers" icon={ImageIcon}>
+              <Suspense fallback={<WindowLoader />}>
+                <WallpapersApp />
               </Suspense>
             </Window>
 

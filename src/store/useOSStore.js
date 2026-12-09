@@ -8,25 +8,52 @@ import defaultContact from '../data/contact.json'
 
 export const WALLPAPERS = [
   {
-    id: 'neural_particles',
+    id: 'particle_field',
     name: 'Particle Field',
-    bg: '#09090c',
-    description: 'Slow-moving particle field (Default)',
-    particleColor: 'rgba(79, 158, 255, 0.4)',
+    theme: 'dark',
+    description: 'Neural-network dots & dynamic filaments (Canvas)',
   },
   {
-    id: 'animated_gradient',
-    name: 'Cosmic Gradient',
-    bg: '#070a14',
-    description: 'Subtle animated gradient (Deep blue to dark purple)',
-    particleColor: 'rgba(168, 85, 247, 0.35)',
+    id: 'aurora',
+    name: 'Aurora',
+    theme: 'dark',
+    description: 'Organic flowing blue, teal & indigo radial blobs',
   },
   {
-    id: 'geometric_pattern',
-    name: 'Static Geometric',
-    bg: '#08080c',
-    description: 'Minimalist static dark geometric pattern',
-    particleColor: 'rgba(255, 255, 255, 0.1)',
+    id: 'matrix_rain',
+    name: 'Matrix Rain',
+    theme: 'dark',
+    description: 'Slow electric-blue digital character cascade',
+  },
+  {
+    id: 'deep_space',
+    name: 'Deep Space',
+    theme: 'dark',
+    description: 'Parallax starfield with deep nebula orbs',
+  },
+  {
+    id: 'geometric_pulse',
+    name: 'Geometric Pulse',
+    theme: 'dark',
+    description: 'Breathing dark hexagonal lattice animation',
+  },
+  {
+    id: 'liquid_dark',
+    name: 'Liquid Dark',
+    theme: 'dark',
+    description: 'Smooth shifting deep navy, charcoal & teal gradient',
+  },
+  {
+    id: 'morning_mist',
+    name: 'Morning Mist',
+    theme: 'light',
+    description: 'Soft slow-moving pale blue & lavender gradients',
+  },
+  {
+    id: 'paper_grid',
+    name: 'Paper Grid',
+    theme: 'light',
+    description: 'Clean notebook dot-and-line grid pattern',
   },
 ]
 
@@ -101,6 +128,16 @@ export const APP_CONFIGS = {
     minSize: { width: 400, height: 320 },
     phaseNote: 'Send a Message',
   },
+  wallpapers: {
+    id: 'wallpapers',
+    title: 'Wallpapers',
+    name: 'Wallpapers',
+    iconName: 'Image',
+    defaultSize: { width: 760, height: 520 },
+    defaultPosition: { x: 150, y: 75 },
+    minSize: { width: 420, height: 320 },
+    phaseNote: 'Desktop Appearance',
+  },
   readme: {
     id: 'readme',
     title: 'README.txt',
@@ -113,9 +150,9 @@ export const APP_CONFIGS = {
   },
 }
 
-// LocalStorage safe access helpers
 const STORAGE_KEYS = {
   WALLPAPER: 'afsal_os_wallpaper',
+  THEME: 'afsal_os_theme',
   SOUND: 'afsal_os_sound',
   BOOTED: 'afsal_os_booted',
   OPEN_WINDOWS: 'afsal_os_open_windows',
@@ -152,6 +189,45 @@ const safeRemoveStorage = (key) => {
   }
 }
 
+const applyThemeToDom = (theme) => {
+  if (typeof document === 'undefined') return
+  document.documentElement.setAttribute('data-theme', theme)
+  document.documentElement.style.colorScheme = theme
+  const metaTheme = document.querySelector('meta[name="theme-color"]')
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'light' ? '#f0f0f5' : '#0d0d0f')
+  }
+}
+
+const getInitialTheme = () => {
+  const saved = safeGetStorage(STORAGE_KEYS.THEME, null)
+  if (saved === 'light' || saved === 'dark') {
+    applyThemeToDom(saved)
+    return saved
+  }
+  const prefersLight =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+  const resolved = prefersLight ? 'light' : 'dark'
+  applyThemeToDom(resolved)
+  return resolved
+}
+
+const initialTheme = getInitialTheme()
+
+const getInitialWallpaperIndex = () => {
+  const saved = safeGetStorage(STORAGE_KEYS.WALLPAPER, null)
+  if (typeof saved === 'number' && saved >= 0 && saved < WALLPAPERS.length) {
+    return saved
+  }
+  if (typeof saved === 'string') {
+    const found = WALLPAPERS.findIndex((w) => w.id === saved)
+    if (found !== -1) return found
+  }
+  return initialTheme === 'light' ? 6 : 0
+}
+
 const cloneDefaultPortfolioData = () => ({
   about: JSON.parse(JSON.stringify(defaultAbout)),
   skills: JSON.parse(JSON.stringify(defaultSkills)),
@@ -182,15 +258,7 @@ const loadInitialPortfolioData = () => {
   }
 }
 
-// Initial state reading from LocalStorage
-const savedWallpaperIdx = safeGetStorage(STORAGE_KEYS.WALLPAPER, 0)
-const validWallpaperIdx =
-  typeof savedWallpaperIdx === 'number' &&
-  savedWallpaperIdx >= 0 &&
-  savedWallpaperIdx < WALLPAPERS.length
-    ? savedWallpaperIdx
-    : 0
-
+const validWallpaperIdx = getInitialWallpaperIndex()
 const savedSoundEnabled = safeGetStorage(STORAGE_KEYS.SOUND, false)
 const savedBooted = safeGetStorage(STORAGE_KEYS.BOOTED, false)
 const savedOpenWindows = safeGetStorage(STORAGE_KEYS.OPEN_WINDOWS, ['about'])
@@ -223,7 +291,7 @@ const persistOpenWindows = (windows) => {
 }
 
 const useOSStore = create((set, get) => ({
-  // Boot state (persisted: if previously completed, skips boot sequence)
+  // Boot state
   isBooted: savedBooted === true,
   setBooted: (val) => {
     safeSetStorage(STORAGE_KEYS.BOOTED, Boolean(val))
@@ -232,6 +300,32 @@ const useOSStore = create((set, get) => ({
   resetBootState: () => {
     safeSetStorage(STORAGE_KEYS.BOOTED, false)
     set({ isBooted: false })
+  },
+
+  // Theme state ('dark' | 'light')
+  theme: initialTheme,
+  setTheme: (nextTheme) => {
+    if (nextTheme !== 'dark' && nextTheme !== 'light') return
+    applyThemeToDom(nextTheme)
+    safeSetStorage(STORAGE_KEYS.THEME, nextTheme)
+
+    const { wallpaperIndex } = get()
+    const currentWp = WALLPAPERS[wallpaperIndex] || WALLPAPERS[0]
+    let nextWpIdx = wallpaperIndex
+    if (nextTheme === 'light' && currentWp.theme !== 'light') {
+      const firstLight = WALLPAPERS.findIndex((w) => w.theme === 'light')
+      if (firstLight !== -1) nextWpIdx = firstLight
+    } else if (nextTheme === 'dark' && currentWp.theme !== 'dark') {
+      nextWpIdx = 0
+    }
+    safeSetStorage(STORAGE_KEYS.WALLPAPER, nextWpIdx)
+
+    set({ theme: nextTheme, wallpaperIndex: nextWpIdx })
+  },
+  toggleTheme: () => {
+    const next = get().theme === 'dark' ? 'light' : 'dark'
+    get().setTheme(next)
+    get().notify(`Theme switched to ${next === 'light' ? 'Light' : 'Dark'} mode`)
   },
 
   // Admin Mode State
@@ -246,7 +340,7 @@ const useOSStore = create((set, get) => ({
     get().notify('Exited Admin Mode.', 'info')
   },
 
-  // Live Editable Portfolio Data (loaded from afsal_os_data or default JSONs)
+  // Live Editable Portfolio Data
   portfolioData: loadInitialPortfolioData(),
 
   updatePortfolioSection: (section, updater) => {
@@ -325,8 +419,16 @@ const useOSStore = create((set, get) => ({
   // Wallpaper state & cycle
   wallpaperIndex: validWallpaperIdx,
   setWallpaperIndex: (idx) => {
+    const bounded = Math.max(0, Math.min(WALLPAPERS.length - 1, idx))
+    safeSetStorage(STORAGE_KEYS.WALLPAPER, bounded)
+    set({ wallpaperIndex: bounded })
+  },
+  setWallpaperById: (id) => {
+    const idx = WALLPAPERS.findIndex((w) => w.id === id)
+    if (idx === -1) return
     safeSetStorage(STORAGE_KEYS.WALLPAPER, idx)
     set({ wallpaperIndex: idx })
+    get().notify(`Wallpaper set to: ${WALLPAPERS[idx].name}`)
   },
   cycleWallpaper: () => {
     const { wallpaperIndex, notify } = get()
@@ -336,7 +438,7 @@ const useOSStore = create((set, get) => ({
     notify(`Wallpaper set to: ${WALLPAPERS[nextIdx].name}`)
   },
 
-  // Audio state (off by default per Task 3 specification)
+  // Audio state
   soundEnabled: savedSoundEnabled === true,
   toggleSound: () =>
     set((state) => {
@@ -366,7 +468,6 @@ const useOSStore = create((set, get) => ({
       notifications: [...state.notifications, newNotif],
     }))
 
-    // Auto dismiss after 3.2 seconds
     setTimeout(() => {
       get().dismissNotification(id)
     }, 3200)

@@ -1,20 +1,86 @@
 @import "tailwindcss";
 
 @layer base {
-  :root {
+  :root,
+  [data-theme="dark"] {
     --bg-base: #0d0d0f;
     --bg-surface: #141418;
     --bg-elevated: #1e1e24;
-    --accent-blue: #4f9eff;
+    --accent: #4f9eff;
+    --accent-hover: #3d8ef5;
+    --accent-contrast: #080a0f;
+    --accent-soft: rgba(79, 158, 255, 0.14);
+    --accent-border: rgba(79, 158, 255, 0.35);
     --text-primary: #e8e8f0;
+    --text-secondary: #b4b4c6;
     --text-muted: #6b6b80;
-    --border-glass: rgba(255, 255, 255, 0.08);
+    --border: #ffffff10;
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --hover-bg: rgba(255, 255, 255, 0.06);
+    --window-bg: rgba(20, 20, 24, 0.85);
+    --window-border: rgba(255, 255, 255, 0.08);
+    --window-titlebar: rgba(24, 24, 32, 0.95);
+    --window-titlebar-inactive: rgba(20, 20, 24, 0.85);
+    --window-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    --menubar-bg: rgba(16, 16, 20, 0.92);
+    --dock-bg: rgba(20, 20, 24, 0.72);
+    --dock-icon-bg: #181820;
+    --terminal-bg: #0d0d0f;
+    --terminal-text: #e8e8f0;
+    --terminal-output: #a0a0b0;
+    --terminal-error: #ff6b6b;
+    --terminal-scanline: rgba(0, 0, 0, 0.28);
+    --overlay-bg: rgba(0, 0, 0, 0.45);
+    --status-success: #34d399;
+    --status-danger: #fb7185;
+    --status-warning: #fbbf24;
+  }
+
+  [data-theme="light"] {
+    --bg-base: #f0f0f5;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f7f7fc;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-contrast: #ffffff;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --accent-border: rgba(37, 99, 235, 0.32);
+    --text-primary: #0f0f1a;
+    --text-secondary: #3f3f52;
+    --text-muted: #6b6b80;
+    --border: #00000010;
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --hover-bg: rgba(15, 15, 26, 0.05);
+    --window-bg: rgba(255, 255, 255, 0.90);
+    --window-border: rgba(0, 0, 0, 0.08);
+    --window-titlebar: rgba(255, 255, 255, 0.96);
+    --window-titlebar-inactive: rgba(244, 244, 249, 0.92);
+    --window-shadow: 0 18px 38px -10px rgba(15, 23, 42, 0.16), 0 1px 3px rgba(15, 23, 42, 0.08);
+    --menubar-bg: rgba(255, 255, 255, 0.88);
+    --dock-bg: rgba(255, 255, 255, 0.78);
+    --dock-icon-bg: #f7f7fc;
+    --terminal-bg: #f5f5f5;
+    --terminal-text: #1a1a2e;
+    --terminal-output: #4a4a62;
+    --terminal-error: #dc2626;
+    --terminal-scanline: rgba(0, 0, 0, 0.03);
+    --overlay-bg: rgba(15, 23, 42, 0.25);
+    --status-success: #059669;
+    --status-danger: #e11d48;
+    --status-warning: #d97706;
+  }
+
+  html {
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    transition: background-color 300ms ease, color 300ms ease;
   }
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #0d0d0f;
-    color: #e8e8f0;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    transition: background-color 300ms ease, color 300ms ease;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -26,26 +92,28 @@
 
 /* Glassmorphism Window Styling */
 .glass-window {
-  background: rgba(30, 30, 36, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  background: var(--window-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--window-border);
+  box-shadow: var(--window-shadow);
+  transition: background-color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
 }
 
 .glass-panel {
-  background: rgba(20, 20, 24, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--window-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--window-border);
 }
 
 .glass-dock {
-  background: rgba(20, 20, 24, 0.65);
+  background: var(--dock-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+  border: 1px solid var(--window-border);
+  box-shadow: var(--window-shadow);
+  transition: background-color 300ms ease, border-color 300ms ease;
 }
 
 /* Admin Inline Editable Hover Highlight */
@@ -58,17 +126,17 @@
 }
 
 .admin-editable:hover {
-  outline: 1px dashed rgba(79, 158, 255, 0.75);
-  background-color: rgba(79, 158, 255, 0.07);
+  outline: 1px dashed var(--accent);
+  background-color: var(--accent-soft);
 }
 
-/* Electric Blue Glows */
+/* Subtle Accent Glow */
 .glow-accent {
-  box-shadow: 0 0 15px rgba(79, 158, 255, 0.35);
+  box-shadow: 0 0 15px var(--accent-soft);
 }
 
 .glow-accent-subtle {
-  box-shadow: 0 0 8px rgba(79, 158, 255, 0.2);
+  box-shadow: 0 0 10px var(--accent-soft);
 }
 
 /* Custom Sleek OS Scrollbar */
@@ -82,16 +150,118 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(79, 158, 255, 0.4);
+  background: var(--accent);
 }
 
 /* Selection Color */
 ::selection {
-  background: rgba(79, 158, 255, 0.3);
-  color: #ffffff;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+/* =========================================================
+   Animated Wallpaper Keyframes
+   ========================================================= */
+
+@keyframes auroraDriftOne {
+  0%, 100% {
+    transform: translate3d(-8%, -6%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(10%, 8%, 0) scale(1.14) rotate(18deg);
+  }
+}
+
+@keyframes auroraDriftTwo {
+  0%, 100% {
+    transform: translate3d(8%, 10%, 0) scale(1.06) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-10%, -8%, 0) scale(0.95) rotate(-16deg);
+  }
+}
+
+@keyframes auroraDriftThree {
+  0%, 100% {
+    transform: translate3d(0%, -10%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-6%, 10%, 0) scale(1.12);
+  }
+}
+
+@keyframes geoPulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes liquidShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes mistFloatOne {
+  0%, 100% {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(7%, 6%, 0) scale(1.1);
+  }
+}
+
+@keyframes mistFloatTwo {
+  0%, 100% {
+    transform: translate3d(6%, 5%, 0) scale(1.05);
+  }
+  50% {
+    transform: translate3d(-7%, -5%, 0) scale(0.96);
+  }
+}
+
+.wallpaper-aurora-1 {
+  animation: auroraDriftOne 24s ease-in-out infinite;
+}
+
+.wallpaper-aurora-2 {
+  animation: auroraDriftTwo 28s ease-in-out infinite;
+}
+
+.wallpaper-aurora-3 {
+  animation: auroraDriftThree 21s ease-in-out infinite;
+}
+
+.wallpaper-geo-pulse {
+  animation: geoPulse 7s ease-in-out infinite;
+}
+
+.wallpaper-liquid-dark {
+  background: linear-gradient(125deg, #070b14, #0d1b2a, #091521, #0b2228, #0f1018, #070b14);
+  background-size: 320% 320%;
+  animation: liquidShift 24s ease infinite;
+}
+
+.wallpaper-mist-1 {
+  animation: mistFloatOne 22s ease-in-out infinite;
+}
+
+.wallpaper-mist-2 {
+  animation: mistFloatTwo 26s ease-in-out infinite;
 }

@@ -10,6 +10,7 @@ import {
   Award,
   Mail,
   FileCode,
+  Image as ImageIcon,
   ArrowRight,
   Command,
 } from 'lucide-react'
@@ -17,14 +18,15 @@ import useOSStore from '../store/useOSStore'
 import { playClickSound, playWindowOpenSound } from '../utils/sound'
 
 const SEARCH_APPS = [
-  { id: 'terminal', name: 'Terminal', desc: 'Interactive zsh developer console & commands', icon: Terminal, color: 'text-emerald-400' },
-  { id: 'about', name: 'About Me', desc: 'Bio, background, stats & active projects', icon: User, color: 'text-[#4f9eff]' },
-  { id: 'finder', name: 'Finder — Projects', desc: 'File-explorer project catalog & architecture specs', icon: FolderTree, color: 'text-blue-400' },
-  { id: 'skills', name: 'Skills.exe', desc: 'Technical stack, neural frameworks & tools', icon: Cpu, color: 'text-indigo-400' },
-  { id: 'education', name: 'Education', desc: 'Academic timeline, degrees & certifications', icon: GraduationCap, color: 'text-amber-400' },
-  { id: 'achievements', name: 'Achievements', desc: 'Competitive hackathon awards & distinctions', icon: Award, color: 'text-yellow-400' },
-  { id: 'contact', name: 'Mail — Contact', desc: 'Direct message dispatcher & verification links', icon: Mail, color: 'text-teal-400' },
-  { id: 'readme', name: 'README.txt', desc: 'How to use and navigate AFSAL OS portfolio', icon: FileCode, color: 'text-rose-400' },
+  { id: 'terminal', name: 'Terminal', desc: 'Interactive zsh developer console & commands', icon: Terminal, color: 'text-emerald-500' },
+  { id: 'about', name: 'About Me', desc: 'Bio, background, stats & active projects', icon: User, color: 'text-[var(--accent)]' },
+  { id: 'finder', name: 'Finder — Projects', desc: 'File-explorer project catalog & architecture specs', icon: FolderTree, color: 'text-blue-500' },
+  { id: 'skills', name: 'Skills.exe', desc: 'Technical stack, neural frameworks & tools', icon: Cpu, color: 'text-indigo-500' },
+  { id: 'education', name: 'Education', desc: 'Academic timeline, degrees & certifications', icon: GraduationCap, color: 'text-amber-500' },
+  { id: 'achievements', name: 'Achievements', desc: 'Competitive hackathon awards & distinctions', icon: Award, color: 'text-yellow-500' },
+  { id: 'contact', name: 'Mail — Contact', desc: 'Direct message dispatcher & verification links', icon: Mail, color: 'text-teal-500' },
+  { id: 'wallpapers', name: 'Wallpapers', desc: 'Animated dark & light desktop wallpapers', icon: ImageIcon, color: 'text-violet-500' },
+  { id: 'readme', name: 'README.txt', desc: 'How to use and navigate AFSAL OS portfolio', icon: FileCode, color: 'text-rose-500' },
 ]
 
 function SpotlightModal({ onClose }) {
@@ -74,7 +76,7 @@ function SpotlightModal({ onClose }) {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-sm flex items-start justify-center pt-[15vh] px-4 select-none"
+      className="fixed inset-0 z-[100] bg-[var(--overlay-bg)] backdrop-blur-sm flex items-start justify-center pt-[15vh] px-4 select-none"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: -15 }}
@@ -82,11 +84,11 @@ function SpotlightModal({ onClose }) {
         exit={{ opacity: 0, scale: 0.96, y: -15 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-2xl bg-[#14141c]/95 border border-white/10 shadow-2xl backdrop-blur-2xl overflow-hidden text-[#e8e8f0] font-sans"
+        className="w-full max-w-xl rounded-2xl glass-window overflow-hidden text-[var(--text-primary)] font-sans"
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/8">
-          <Search className="w-5 h-5 text-[#4f9eff] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border)]">
+          <Search className="w-5 h-5 text-[var(--accent)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -97,9 +99,9 @@ function SpotlightModal({ onClose }) {
             }}
             onKeyDown={handleKeyDown}
             placeholder="Search apps, commands, or sections..."
-            className="w-full bg-transparent text-sm text-white placeholder-[#606070] outline-none font-mono"
+            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none font-mono"
           />
-          <div className="flex items-center gap-1 text-[10px] font-mono text-[#606070] bg-[#1e1e24] px-2 py-0.5 rounded border border-white/5 shrink-0">
+          <div className="flex items-center gap-1 text-[10px] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border)] shrink-0">
             <Command className="w-3 h-3" />
             <span>K</span>
           </div>
@@ -108,7 +110,7 @@ function SpotlightModal({ onClose }) {
         {/* Results List */}
         <div className="max-h-80 overflow-y-auto p-2 space-y-1">
           {filteredApps.length === 0 ? (
-            <div className="py-10 text-center text-xs font-mono text-[#606070]">
+            <div className="py-10 text-center text-xs font-mono text-[var(--text-muted)]">
               No application found matching &quot;{query}&quot;
             </div>
           ) : (
@@ -123,32 +125,32 @@ function SpotlightModal({ onClose }) {
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`px-3 py-2.5 rounded-xl flex items-center justify-between transition-all cursor-pointer group ${
                     isSelected
-                      ? 'bg-[#4f9eff] text-black shadow-md'
-                      : 'hover:bg-white/5 text-[#a0a0b0]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] shadow-md'
+                      : 'hover:bg-[var(--hover-bg)] text-[var(--text-secondary)]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
                         isSelected
-                          ? 'bg-black/20 border-black/20 text-black'
-                          : 'bg-[#181822] border-white/10'
+                          ? 'bg-black/15 border-black/15 text-[var(--accent-contrast)]'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border)]'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 ${isSelected ? 'text-black' : app.color}`} />
+                      <Icon className={`w-4 h-4 ${isSelected ? 'text-[var(--accent-contrast)]' : app.color}`} />
                     </div>
 
                     <div className="min-w-0">
                       <div
                         className={`text-xs font-semibold truncate ${
-                          isSelected ? 'text-black' : 'text-white'
+                          isSelected ? 'text-[var(--accent-contrast)]' : 'text-[var(--text-primary)]'
                         }`}
                       >
                         {app.name}
                       </div>
                       <div
                         className={`text-[11px] truncate ${
-                          isSelected ? 'text-black/80' : 'text-[#6b6b80]'
+                          isSelected ? 'opacity-80' : 'text-[var(--text-muted)]'
                         }`}
                       >
                         {app.desc}
@@ -159,14 +161,14 @@ function SpotlightModal({ onClose }) {
                   <div className="flex items-center gap-1.5 shrink-0 ml-2">
                     <span
                       className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
-                        isSelected ? 'bg-black/20 text-black' : 'text-[#606070]'
+                        isSelected ? 'bg-black/15 text-[var(--accent-contrast)]' : 'text-[var(--text-muted)]'
                       }`}
                     >
                       Launch
                     </span>
                     <ArrowRight
                       className={`w-3.5 h-3.5 ${
-                        isSelected ? 'text-black' : 'text-[#606070]'
+                        isSelected ? 'text-[var(--accent-contrast)]' : 'text-[var(--text-muted)]'
                       }`}
                     />
                   </div>
@@ -177,7 +179,7 @@ function SpotlightModal({ onClose }) {
         </div>
 
         {/* Footer Navigation Hints */}
-        <div className="px-4 py-2 bg-[#101016] border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-[#606070]">
+        <div className="px-4 py-2 bg-[var(--bg-surface)] border-t border-[var(--border)] flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
             <span>↑↓ Navigate</span>
             <span>↵ Open</span>
@@ -194,7 +196,6 @@ export default function SpotlightSearch() {
   const isSpotlightOpen = useOSStore((s) => s.isSpotlightOpen)
   const setSpotlightOpen = useOSStore((s) => s.setSpotlightOpen)
 
-  // Listen for Cmd/Ctrl+K and Esc globally
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

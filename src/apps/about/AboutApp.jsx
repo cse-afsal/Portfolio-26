@@ -163,7 +163,7 @@ export default function AboutApp() {
   }
 
   return (
-    <div className="w-full h-full overflow-y-auto p-6 md:p-8 text-[#e8e8f0] font-sans relative select-none">
+    <div className="w-full h-full overflow-y-auto p-6 md:p-8 text-[var(--text-primary)] font-sans relative select-none">
       {/* Hidden File Pickers */}
       <input
         ref={avatarInputRef}
@@ -187,18 +187,18 @@ export default function AboutApp() {
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[#1e1e24] border border-[#4f9eff]/50 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-mono text-[#e8e8f0]"
+            className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[var(--bg-surface)] border border-[var(--accent-border)] px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-mono text-[var(--text-primary)]"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-[var(--status-success)]" />
             <span>{customResumeName || 'Afsal_Resume.pdf'} download initiated</span>
           </motion.div>
         )}
       </AnimatePresence>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-        {/* Left Column (30% on md: 4 cols) */}
-        <div className="md:col-span-4 bg-[#141418]/80 border border-white/8 rounded-2xl p-6 flex flex-col items-center text-center space-y-4 shadow-xl">
-          {/* Circular Avatar (Clickable to upload image in Admin Mode) */}
+        {/* Left Column */}
+        <div className="md:col-span-4 bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 flex flex-col items-center text-center space-y-4 shadow-lg">
+          {/* Circular Avatar */}
           <div
             onClick={() => {
               if (isAdminMode) {
@@ -213,27 +213,25 @@ export default function AboutApp() {
               <img
                 src={aboutData.avatarBase64}
                 alt={aboutData.name || 'Profile'}
-                className="w-24 h-24 rounded-full object-cover border-2 border-[#4f9eff]/50 shadow-2xl glow-accent-subtle group-hover:scale-105 transition-transform"
+                className="w-24 h-24 rounded-full object-cover border-2 border-[var(--accent-border)] shadow-xl glow-accent-subtle group-hover:scale-105 transition-transform"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#1e2840] to-[#121624] border-2 border-[#4f9eff]/40 flex items-center justify-center text-2xl font-bold font-mono text-[#4f9eff] shadow-2xl glow-accent-subtle group-hover:scale-105 transition-transform">
+              <div className="w-24 h-24 rounded-full bg-[var(--bg-elevated)] border-2 border-[var(--accent-border)] flex items-center justify-center text-2xl font-bold font-mono text-[var(--accent)] shadow-xl glow-accent-subtle group-hover:scale-105 transition-transform">
                 {aboutData.initials || 'AM'}
               </div>
             )}
 
             {isAdminMode && (
-              <div className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-[#4f9eff] border-2 border-dashed border-[#4f9eff]">
+              <div className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white border-2 border-dashed border-[var(--accent)]">
                 <Camera className="w-5 h-5 mb-0.5" />
                 <span className="text-[9px] font-mono font-semibold">Upload</span>
               </div>
             )}
-
-            <div className="absolute inset-0 rounded-full bg-[#4f9eff]/10 blur-xl pointer-events-none" />
           </div>
 
           {/* Name & Title */}
           <div className="w-full space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-white font-sans">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] font-sans">
               <EditableField
                 value={aboutData.name}
                 isAdmin={isAdminMode}
@@ -241,7 +239,7 @@ export default function AboutApp() {
                 inputClassName="text-center text-xl font-bold"
               />
             </h1>
-            <p className="text-xs text-[#4f9eff] font-medium mt-1 leading-relaxed">
+            <p className="text-xs text-[var(--accent)] font-medium mt-1 leading-relaxed">
               <EditableField
                 value={aboutData.title}
                 isAdmin={isAdminMode}
@@ -252,7 +250,7 @@ export default function AboutApp() {
           </div>
 
           {/* Status Badge */}
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181822] border border-emerald-500/30 text-[11px] font-medium text-emerald-400">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-emerald-500/30 text-[11px] font-medium text-[var(--status-success)]">
             <EditableField
               value={aboutData.status || '🟢 Open to Opportunities'}
               isAdmin={isAdminMode}
@@ -273,7 +271,7 @@ export default function AboutApp() {
                   notify('Opening GitHub in a new tab...')
                 }}
                 title="GitHub Profile"
-                className="w-9 h-9 rounded-xl bg-[#1e1e24] hover:bg-[#282834] border border-white/10 hover:border-[#4f9eff]/40 text-[#8e8ea0] hover:text-[#4f9eff] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                className="w-9 h-9 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] border border-[var(--border)] hover:border-[var(--accent-border)] text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center justify-center transition-all cursor-pointer shadow-sm"
               >
                 <GithubIcon className="w-4 h-4" />
               </a>
@@ -289,7 +287,7 @@ export default function AboutApp() {
                   notify('Opening LinkedIn in a new tab...')
                 }}
                 title="LinkedIn Profile"
-                className="w-9 h-9 rounded-xl bg-[#1e1e24] hover:bg-[#282834] border border-white/10 hover:border-[#4f9eff]/40 text-[#8e8ea0] hover:text-[#4f9eff] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                className="w-9 h-9 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] border border-[var(--border)] hover:border-[var(--accent-border)] text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center justify-center transition-all cursor-pointer shadow-sm"
               >
                 <LinkedinIcon className="w-4 h-4" />
               </a>
@@ -305,14 +303,14 @@ export default function AboutApp() {
                   notify('Opening Kaggle in a new tab...')
                 }}
                 title="Kaggle Profile"
-                className="w-9 h-9 rounded-xl bg-[#1e1e24] hover:bg-[#282834] border border-white/10 hover:border-[#4f9eff]/40 text-[#8e8ea0] hover:text-[#4f9eff] flex items-center justify-center transition-all cursor-pointer shadow-md"
+                className="w-9 h-9 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] border border-[var(--border)] hover:border-[var(--accent-border)] text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center justify-center transition-all cursor-pointer shadow-sm"
               >
                 <KaggleIcon className="w-4 h-4" />
               </a>
             )}
           </div>
 
-          {/* Download Resume Button (Admin Mode shows Download / Replace Resume choice) */}
+          {/* Download Resume Button */}
           <div className="w-full relative">
             {isAdminMode ? (
               <div className="space-y-2">
@@ -321,7 +319,7 @@ export default function AboutApp() {
                     playClickSound()
                     setShowResumeMenu((prev) => !prev)
                   }}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#4f9eff] hover:bg-[#3d8ef5] text-black font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download Resume</span>
@@ -337,9 +335,9 @@ export default function AboutApp() {
                     >
                       <button
                         onClick={triggerResumeDownload}
-                        className="py-1.5 px-2 rounded-lg bg-[#1e1e24] hover:bg-[#282834] border border-white/10 text-[11px] font-mono text-[#e8e8f0] flex items-center justify-center gap-1 cursor-pointer"
+                        className="py-1.5 px-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] border border-[var(--border)] text-[11px] font-mono text-[var(--text-primary)] flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Download className="w-3 h-3 text-[#4f9eff]" />
+                        <Download className="w-3 h-3 text-[var(--accent)]" />
                         <span>Download</span>
                       </button>
                       <button
@@ -347,7 +345,7 @@ export default function AboutApp() {
                           playClickSound()
                           resumeInputRef.current?.click()
                         }}
-                        className="py-1.5 px-2 rounded-lg bg-[#1e1e24] hover:bg-[#282834] border border-[#4f9eff]/40 text-[11px] font-mono text-[#4f9eff] flex items-center justify-center gap-1 cursor-pointer"
+                        className="py-1.5 px-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] border border-[var(--accent-border)] text-[11px] font-mono text-[var(--accent)] flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Upload className="w-3 h-3" />
                         <span>Replace Resume</span>
@@ -359,7 +357,7 @@ export default function AboutApp() {
             ) : (
               <button
                 onClick={triggerResumeDownload}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#4f9eff] hover:bg-[#3d8ef5] text-black font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 cursor-pointer group"
+                className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer group"
               >
                 <Download className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
                 <span>Download Resume</span>
@@ -368,11 +366,11 @@ export default function AboutApp() {
           </div>
         </div>
 
-        {/* Right Column (70% on md: 8 cols) */}
+        {/* Right Column */}
         <div className="md:col-span-8 space-y-6">
           {/* Bio Paragraph */}
-          <div className="bg-[#141418]/80 border border-white/8 rounded-2xl p-6 shadow-xl">
-            <h2 className="text-xs font-mono uppercase tracking-wider text-[#6b6b80] mb-2">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 shadow-md">
+            <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] mb-2">
               Biography
             </h2>
             <EditableField
@@ -382,18 +380,18 @@ export default function AboutApp() {
               value={aboutData.bio}
               isAdmin={isAdminMode}
               onSave={(val) => updateAboutField('bio', val)}
-              className="text-sm text-[#c8c8d8] leading-relaxed block"
+              className="text-sm text-[var(--text-secondary)] leading-relaxed block"
               inputClassName="text-xs leading-relaxed"
             />
           </div>
 
-          {/* Three Stat Cards in a Row */}
+          {/* Three Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-[#141418]/80 border border-white/8 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-              <span className="text-[11px] font-mono text-[#6b6b80] uppercase tracking-wider">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Projects Completed
               </span>
-              <div className="text-2xl font-bold font-mono text-white mt-1">
+              <div className="text-2xl font-bold font-mono text-[var(--text-primary)] mt-1">
                 <EditableField
                   value={aboutData.stats?.projectsCompleted || '12+'}
                   isAdmin={isAdminMode}
@@ -403,11 +401,11 @@ export default function AboutApp() {
               </div>
             </div>
 
-            <div className="bg-[#141418]/80 border border-white/8 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-              <span className="text-[11px] font-mono text-[#6b6b80] uppercase tracking-wider">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Technologies
               </span>
-              <div className="text-2xl font-bold font-mono text-[#4f9eff] mt-1">
+              <div className="text-2xl font-bold font-mono text-[var(--accent)] mt-1">
                 <EditableField
                   value={aboutData.stats?.technologies || '24+'}
                   isAdmin={isAdminMode}
@@ -417,11 +415,11 @@ export default function AboutApp() {
               </div>
             </div>
 
-            <div className="bg-[#141418]/80 border border-white/8 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-              <span className="text-[11px] font-mono text-[#6b6b80] uppercase tracking-wider">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+              <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Currently Learning
               </span>
-              <div className="text-sm font-semibold text-white mt-2 truncate">
+              <div className="text-sm font-semibold text-[var(--text-primary)] mt-2 truncate">
                 <EditableField
                   value={aboutData.stats?.currentlyLearning || 'Agentic Workflows'}
                   isAdmin={isAdminMode}
@@ -433,16 +431,16 @@ export default function AboutApp() {
           </div>
 
           {/* Currently Working On Section */}
-          <div className="bg-[#141418]/80 border border-white/8 rounded-2xl p-6 shadow-xl space-y-3">
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 shadow-md space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#6b6b80]">
-                <Sparkles className="w-3.5 h-3.5 text-[#4f9eff]" />
+              <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span>Currently Working On</span>
               </div>
               {isAdminMode && (
                 <button
                   onClick={handleAddWorkingItem}
-                  className="px-2 py-1 rounded-lg bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-[10px] font-mono flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-[var(--accent-soft)] hover:opacity-90 border border-[var(--accent-border)] text-[var(--accent)] text-[10px] font-mono flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
                   <span>Add Item</span>
@@ -454,11 +452,11 @@ export default function AboutApp() {
               {(aboutData.currentlyWorkingOn || []).map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-[#1e1e24]/60 border border-white/5 hover:border-white/10 transition-colors flex items-start gap-3 group"
+                  className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] transition-colors flex items-start gap-3 group"
                 >
-                  <FolderGit2 className="w-4 h-4 text-[#4f9eff] mt-0.5 shrink-0" />
+                  <FolderGit2 className="w-4 h-4 text-[var(--accent)] mt-0.5 shrink-0" />
                   <div className="flex-1 min-w-0 space-y-1">
-                    <h4 className="text-xs font-semibold text-white">
+                    <h4 className="text-xs font-semibold text-[var(--text-primary)]">
                       <EditableField
                         value={item.name ?? item.title ?? ''}
                         isAdmin={isAdminMode}
@@ -473,7 +471,7 @@ export default function AboutApp() {
                       value={item.description}
                       isAdmin={isAdminMode}
                       onSave={(val) => handleUpdateWorkingItem(idx, 'description', val)}
-                      className="text-xs text-[#8e8ea0] mt-0.5 leading-normal block"
+                      className="text-xs text-[var(--text-muted)] mt-0.5 leading-normal block"
                       inputClassName="text-xs"
                     />
                   </div>
@@ -481,7 +479,7 @@ export default function AboutApp() {
                     <button
                       onClick={() => handleRemoveWorkingItem(idx)}
                       title="Remove item"
-                      className="p-1 rounded-md text-[#6b6b80] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+                      className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -492,15 +490,15 @@ export default function AboutApp() {
           </div>
 
           {/* Interests Section */}
-          <div className="bg-[#141418]/80 border border-white/8 rounded-2xl p-6 shadow-xl space-y-3">
-            <h2 className="text-xs font-mono uppercase tracking-wider text-[#6b6b80]">
-              Interests & Focus Areas
+          <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 shadow-md space-y-3">
+            <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              Interests &amp; Focus Areas
             </h2>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {(aboutData.interests || []).map((interest, idx) => (
                 <span
                   key={idx}
-                  className="px-3 py-1.5 rounded-full bg-[#1e1e24] border border-white/8 text-xs font-mono text-[#c8c8d8] hover:border-[#4f9eff]/40 hover:text-white transition-colors inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border)] text-xs font-mono text-[var(--text-secondary)] hover:border-[var(--accent-border)] hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-1.5"
                 >
                   <EditableField
                     value={interest}
@@ -512,7 +510,7 @@ export default function AboutApp() {
                     <button
                       onClick={() => handleRemoveInterest(idx)}
                       title="Remove tag"
-                      className="text-[#6b6b80] hover:text-rose-400 transition-colors cursor-pointer"
+                      className="text-[var(--text-muted)] hover:text-[var(--status-danger)] transition-colors cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -536,7 +534,7 @@ export default function AboutApp() {
                       }
                     }}
                     placeholder="New tag..."
-                    className="px-3 py-1 rounded-full bg-[#1e1e26] border border-[#4f9eff] text-xs font-mono text-white outline-none w-28"
+                    className="px-3 py-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--accent)] text-xs font-mono text-[var(--text-primary)] outline-none w-28"
                   />
                 ) : (
                   <button
@@ -545,7 +543,7 @@ export default function AboutApp() {
                       setIsAddingInterest(true)
                     }}
                     title="Add interest tag"
-                    className="w-7 h-7 rounded-full bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-7 h-7 rounded-full bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>

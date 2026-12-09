@@ -9,7 +9,6 @@ export default function Notifications() {
   const notify = useOSStore((s) => s.notify)
   const isBooted = useOSStore((s) => s.isBooted)
 
-  // Trigger: 10 seconds after desktop loads: "👋 Try typing 'sudo hire afsal' in the Terminal"
   useEffect(() => {
     if (!isBooted) return
 
@@ -34,21 +33,21 @@ export default function Notifications() {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 80, scale: 0.9 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className={`p-3.5 rounded-2xl border shadow-2xl backdrop-blur-2xl pointer-events-auto flex items-start gap-3 select-none ${
+              className={`p-3.5 rounded-2xl glass-window pointer-events-auto flex items-start gap-3 select-none ${
                 isEasterEgg
-                  ? 'bg-[#181824]/95 border-[#4f9eff]/50 shadow-[0_0_20px_rgba(79,158,255,0.25)]'
+                  ? 'border-[var(--accent-border)] glow-accent-subtle'
                   : isSuccess
-                  ? 'bg-[#141814]/95 border-emerald-500/40'
-                  : 'bg-[#141418]/95 border-white/10'
+                  ? 'border-emerald-500/40'
+                  : ''
               }`}
             >
               <div
                 className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                   isEasterEgg
-                    ? 'bg-[#4f9eff]/20 text-[#4f9eff]'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                     : isSuccess
-                    ? 'bg-emerald-500/20 text-emerald-400'
-                    : 'bg-white/10 text-[#4f9eff]'
+                    ? 'bg-emerald-500/20 text-[var(--status-success)]'
+                    : 'bg-[var(--hover-bg)] text-[var(--accent)]'
                 }`}
               >
                 {isEasterEgg ? (
@@ -61,17 +60,17 @@ export default function Notifications() {
               </div>
 
               <div className="flex-1 min-w-0 pr-1">
-                <div className="text-[10px] font-mono text-[#8e8ea0] uppercase tracking-wider mb-0.5">
+                <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-wider mb-0.5">
                   {isEasterEgg ? 'Terminal Tip' : 'System Notification'}
                 </div>
-                <div className="text-xs text-white leading-relaxed font-sans font-medium">
+                <div className="text-xs text-[var(--text-primary)] leading-relaxed font-sans font-medium">
                   {notif.message}
                 </div>
               </div>
 
               <button
                 onClick={() => dismissNotification(notif.id)}
-                className="text-[#6b6b80] hover:text-white transition-colors cursor-pointer p-0.5"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

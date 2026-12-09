@@ -47,7 +47,6 @@ export default function Window({ id, title, icon: Icon, children }) {
     toggleMaximizeApp(id)
   }
 
-  // Animation variants (Task 4: smooth scale + fade open/close, scale-down towards dock on minimize)
   const variants = {
     hidden: {
       opacity: 0,
@@ -69,7 +68,6 @@ export default function Window({ id, title, icon: Icon, children }) {
     },
   }
 
-  // Width & height (Default: 720x480, Min: 400x300)
   const currentWidth = windowState.size?.width ?? defaultSize?.width ?? 720
   const currentHeight = windowState.size?.height ?? defaultSize?.height ?? 480
   const posX = windowState.position?.x ?? defaultPosition?.x ?? 120
@@ -97,7 +95,6 @@ export default function Window({ id, title, icon: Icon, children }) {
               const screenH = typeof window !== 'undefined' ? window.innerHeight : 800
               const rawX = posX + info.offset.x
               const rawY = posY + info.offset.y
-              // Prevent window from being dragged off-screen
               const clampedX = Math.max(0, Math.min(screenW - 140, rawX))
               const clampedY = Math.max(topOffset, Math.min(screenH - 100, rawY))
               updateWindowPosition(id, { x: clampedX, y: clampedY })
@@ -124,13 +121,11 @@ export default function Window({ id, title, icon: Icon, children }) {
                   maxHeight: 'calc(100vh - 90px)',
                 }),
           }}
-          className={`flex flex-col rounded-xl overflow-hidden glass-window select-none transition-shadow duration-200 border border-white/10 ${
-            isFocused
-              ? 'ring-1 ring-[#4f9eff]/50 shadow-2xl shadow-black/80'
-              : 'opacity-95 shadow-xl shadow-black/50'
+          className={`flex flex-col rounded-xl overflow-hidden glass-window select-none transition-shadow duration-200 ${
+            isFocused ? 'ring-1 ring-[var(--accent-border)]' : 'opacity-95'
           }`}
         >
-          {/* Window Title Bar (Draggable handle) */}
+          {/* Window Title Bar */}
           <div
             onPointerDown={(e) => {
               handleFocus()
@@ -139,63 +134,59 @@ export default function Window({ id, title, icon: Icon, children }) {
               }
             }}
             onDoubleClick={handleMaximize}
-            className={`h-9 px-3.5 flex items-center justify-between border-b transition-colors cursor-grab active:cursor-grabbing shrink-0 ${
+            className={`h-9 px-3.5 flex items-center justify-between border-b border-[var(--border)] transition-colors cursor-grab active:cursor-grabbing shrink-0 ${
               isFocused
-                ? 'bg-[#181820]/95 border-white/10'
-                : 'bg-[#141418]/85 border-white/5 text-[#6b6b80]'
+                ? 'bg-[var(--window-titlebar)] text-[var(--text-primary)]'
+                : 'bg-[var(--window-titlebar-inactive)] text-[var(--text-muted)]'
             }`}
           >
             {/* macOS-style Traffic Light Buttons */}
             <div className="flex items-center gap-2 group/lights">
-              {/* Close Button */}
               <button
                 onClick={handleClose}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Close window"
-                className="w-3 h-3 rounded-full bg-[#ff5f56] hover:bg-[#ff4338] border border-[#e0443e] flex items-center justify-center transition-all cursor-pointer group-hover/lights:opacity-100"
+                className="w-3 h-3 rounded-full bg-[#ff5f56] border border-black/15 flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
               >
-                <X className="w-2 h-2 text-[#4d0000] opacity-0 group-hover/lights:opacity-100 transition-opacity" />
+                <X className="w-2 h-2 text-[#4c0002] opacity-0 group-hover/lights:opacity-100 transition-opacity stroke-[2.5]" />
               </button>
-              {/* Minimize Button */}
+
               <button
                 onClick={handleMinimize}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Minimize window"
-                className="w-3 h-3 rounded-full bg-[#ffbd2e] hover:bg-[#e6a823] border border-[#dea123] flex items-center justify-center transition-all cursor-pointer group-hover/lights:opacity-100"
+                className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-black/15 flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
               >
-                <Minus className="w-2 h-2 text-[#543b00] opacity-0 group-hover/lights:opacity-100 transition-opacity" />
+                <Minus className="w-2 h-2 text-[#5c3c00] opacity-0 group-hover/lights:opacity-100 transition-opacity stroke-[2.5]" />
               </button>
-              {/* Maximize Button */}
+
               <button
                 onClick={handleMaximize}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Maximize window"
-                className="w-3 h-3 rounded-full bg-[#27c93f] hover:bg-[#1db333] border border-[#1aab29] flex items-center justify-center transition-all cursor-pointer group-hover/lights:opacity-100"
+                className="w-3 h-3 rounded-full bg-[#27c93f] border border-black/15 flex items-center justify-center hover:brightness-110 transition-all cursor-pointer"
               >
-                <Square className="w-1.5 h-1.5 text-[#004d10] opacity-0 group-hover/lights:opacity-100 transition-opacity" />
+                <Square className="w-1.5 h-1.5 text-[#004d0c] opacity-0 group-hover/lights:opacity-100 transition-opacity stroke-[3]" />
               </button>
             </div>
 
-            {/* Window Center Title & Icon */}
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wide truncate max-w-[65%]">
+            {/* Centered Window Title */}
+            <div className="flex items-center gap-1.5 text-xs font-medium tracking-tight font-sans">
               {Icon && (
-                <Icon className={`w-3.5 h-3.5 ${isFocused ? 'text-[#4f9eff]' : 'text-[#6b6b80]'}`} />
+                <Icon
+                  className={`w-3.5 h-3.5 ${
+                    isFocused ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                  }`}
+                />
               )}
-              <span className={`truncate ${isFocused ? 'text-[#e8e8f0]' : 'text-[#6b6b80]'}`}>
-                {title}
-              </span>
+              <span>{title}</span>
             </div>
 
-            {/* Right Status Dot */}
-            <div className="w-12 flex justify-end items-center text-[10px] font-mono text-[#6b6b80]">
-              {isFocused && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#4f9eff] shadow-[0_0_6px_#4f9eff] animate-pulse" />
-              )}
-            </div>
+            <div className="w-12" />
           </div>
 
-          {/* Window Body Content */}
-          <div className="flex-1 overflow-auto bg-[#121216]/95 text-[#e8e8f0] relative flex flex-col">
+          {/* Window Content Body */}
+          <div className="flex-1 w-full h-full overflow-hidden flex flex-col">
             {children}
           </div>
         </motion.div>

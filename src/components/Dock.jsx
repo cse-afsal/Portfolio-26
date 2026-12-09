@@ -9,19 +9,21 @@ import {
   Award,
   Mail,
   FolderTree,
+  Image as ImageIcon,
 } from 'lucide-react'
 import useOSStore from '../store/useOSStore'
 import { playClickSound, playWindowOpenSound } from '../utils/sound'
 
 const DOCK_APPS = [
-  { id: 'terminal', label: 'Terminal', icon: Terminal, color: 'text-emerald-400', bg: 'bg-[#181820]' },
-  { id: 'about', label: 'About Me', icon: User, color: 'text-[#4f9eff]', bg: 'bg-[#181820]' },
-  { id: 'projects', label: 'Projects', icon: Layers, color: 'text-cyan-400', bg: 'bg-[#181820]' },
-  { id: 'skills', label: 'Skills', icon: Cpu, color: 'text-indigo-400', bg: 'bg-[#181820]' },
-  { id: 'education', label: 'Education', icon: GraduationCap, color: 'text-amber-400', bg: 'bg-[#181820]' },
-  { id: 'achievements', label: 'Achievements', icon: Award, color: 'text-yellow-400', bg: 'bg-[#181820]' },
-  { id: 'contact', label: 'Contact', icon: Mail, color: 'text-teal-400', bg: 'bg-[#181820]' },
-  { id: 'finder', label: 'Finder', icon: FolderTree, color: 'text-blue-400', bg: 'bg-[#181820]' },
+  { id: 'terminal', label: 'Terminal', icon: Terminal, color: 'text-emerald-500' },
+  { id: 'about', label: 'About Me', icon: User, color: 'text-[var(--accent)]' },
+  { id: 'projects', label: 'Projects', icon: Layers, color: 'text-cyan-500' },
+  { id: 'skills', label: 'Skills', icon: Cpu, color: 'text-indigo-500' },
+  { id: 'education', label: 'Education', icon: GraduationCap, color: 'text-amber-500' },
+  { id: 'achievements', label: 'Achievements', icon: Award, color: 'text-yellow-500' },
+  { id: 'contact', label: 'Contact', icon: Mail, color: 'text-teal-500' },
+  { id: 'finder', label: 'Finder', icon: FolderTree, color: 'text-blue-500' },
+  { id: 'wallpapers', label: 'Wallpapers', icon: ImageIcon, color: 'text-violet-500' },
 ]
 
 export default function Dock() {
@@ -37,18 +39,12 @@ export default function Dock() {
     playClickSound()
     playWindowOpenSound()
 
-    const windowState = windows[appId]
+    const resolvedId = appId === 'projects' ? 'finder' : appId
+    const windowState = windows[resolvedId]
     if (windowState && windowState.isOpen) {
-      if (windowState.isMinimized) {
-        focusApp(appId)
-      } else if (activeAppId === appId) {
-        // already active, keep it in front
-        focusApp(appId)
-      } else {
-        focusApp(appId)
-      }
+      focusApp(resolvedId)
     } else {
-      openApp(appId)
+      openApp(resolvedId)
     }
   }
 
@@ -58,16 +54,17 @@ export default function Dock() {
         initial={{ y: 60, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="glass-dock px-3 py-2 rounded-2xl flex items-end gap-2.5 backdrop-blur-2xl shadow-2xl relative border border-white/10"
+        className="glass-dock px-3 py-2 rounded-2xl flex items-end gap-2.5 relative"
       >
         {DOCK_APPS.map((app, index) => {
           const Icon = app.icon
-          const isOpen = windows[app.id]?.isOpen
-          const isFocused = activeAppId === app.id && isOpen && !windows[app.id]?.isMinimized
+          const resolvedId = app.id === 'projects' ? 'finder' : app.id
+          const isOpen = windows[resolvedId]?.isOpen
+          const isFocused =
+            activeAppId === resolvedId && isOpen && !windows[resolvedId]?.isMinimized
           const isHovered = hoveredAppId === app.id
-          const isBouncing = bouncingAppId === app.id
+          const isBouncing = bouncingAppId === resolvedId
 
-          // Magnification: hovered icon scales to 1.25, adjacent neighbors scale slightly
           const hoveredIndex = DOCK_APPS.findIndex((a) => a.id === hoveredAppId)
           let scale = 1
           if (hoveredAppId !== null) {
@@ -91,13 +88,13 @@ export default function Dock() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 4 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute -top-9 px-2.5 py-1 rounded-md bg-[#141418]/95 border border-white/10 text-white text-[10px] font-medium tracking-tight whitespace-nowrap shadow-xl pointer-events-none z-50 font-sans"
+                  className="absolute -top-9 px-2.5 py-1 rounded-md bg-[var(--bg-surface)] border border-[var(--window-border)] text-[var(--text-primary)] text-[10px] font-medium tracking-tight whitespace-nowrap shadow-xl pointer-events-none z-50 font-sans"
                 >
                   {app.label}
                 </motion.div>
               )}
 
-              {/* Icon Container with macOS magnification and bounce */}
+              {/* Icon Container */}
               <motion.button
                 onClick={() => handleAppClick(app.id)}
                 animate={
@@ -111,8 +108,8 @@ export default function Dock() {
                     : { type: 'spring', stiffness: 350, damping: 25 }
                 }
                 aria-label={app.label}
-                className={`w-11 h-11 rounded-xl flex items-center justify-center border border-white/10 shadow-lg cursor-pointer transition-colors relative ${app.bg} ${
-                  isFocused ? 'ring-1 ring-[#4f9eff]/60 shadow-[0_0_15px_rgba(79,158,255,0.25)]' : ''
+                className={`w-11 h-11 rounded-xl flex items-center justify-center bg-[var(--dock-icon-bg)] border border-[var(--window-border)] shadow-md cursor-pointer transition-colors relative ${
+                  isFocused ? 'ring-1 ring-[var(--accent)] glow-accent-subtle' : ''
                 }`}
               >
                 <Icon className={`w-5 h-5 ${app.color}`} />
@@ -125,7 +122,9 @@ export default function Dock() {
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     className={`w-1.5 h-1.5 rounded-full ${
-                      isFocused ? 'bg-[#4f9eff] shadow-[0_0_6px_#4f9eff]' : 'bg-white/40'
+                      isFocused
+                        ? 'bg-[var(--accent)] shadow-[0_0_6px_var(--accent)]'
+                        : 'bg-[var(--text-muted)]/60'
                     }`}
                   />
                 )}
