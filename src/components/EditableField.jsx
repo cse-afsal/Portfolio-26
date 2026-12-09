@@ -68,7 +68,7 @@ export default function EditableField({
           onKeyDown={handleKeyDown}
           onClick={(e) => e.stopPropagation()}
           placeholder={placeholder}
-          className={`w-full bg-[#1e1e26] border border-[#4f9eff] rounded-lg px-2.5 py-1.5 text-white outline-none shadow-inner font-inherit resize-y select-text ${inputClassName}`}
+          className={`w-full bg-[var(--bg-elevated)] border border-[var(--accent)] rounded-lg px-2.5 py-1.5 text-[var(--text-primary)] outline-none shadow-inner font-inherit resize-y select-text ${inputClassName}`}
         />
       )
     }
@@ -83,7 +83,7 @@ export default function EditableField({
         onKeyDown={handleKeyDown}
         onClick={(e) => e.stopPropagation()}
         placeholder={placeholder}
-        className={`w-full bg-[#1e1e26] border border-[#4f9eff] rounded-md px-2 py-0.5 text-white outline-none shadow-inner font-inherit select-text ${inputClassName}`}
+        className={`w-full bg-[var(--bg-elevated)] border border-[var(--accent)] rounded-md px-2 py-0.5 text-[var(--text-primary)] outline-none shadow-inner font-inherit select-text ${inputClassName}`}
       />
     )
   }
@@ -96,7 +96,7 @@ export default function EditableField({
         setIsEditing(true)
       }}
       title="Click to edit"
-      className={`admin-editable ${!value ? 'italic text-[#6b6b80]' : ''} ${className}`}
+      className={`admin-editable ${!value ? 'italic text-[var(--text-muted)]' : ''} ${className}`}
     >
       {value || placeholder}
     </Tag>

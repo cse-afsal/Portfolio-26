@@ -122,7 +122,7 @@ export default function EducationApp() {
   }
 
   return (
-    <div className="w-full h-full overflow-y-auto p-5 md:p-8 text-[#e8e8f0] font-sans relative select-none">
+    <div className="w-full h-full overflow-y-auto p-5 md:p-8 text-[var(--text-primary)] font-sans relative select-none">
       {/* Toast Notification */}
       <AnimatePresence>
         {toastMessage && (
@@ -130,9 +130,9 @@ export default function EducationApp() {
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[#1e1e24] border border-[#4f9eff]/40 px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-mono text-[#e8e8f0]"
+            className="fixed top-14 left-1/2 -translate-x-1/2 z-50 bg-[var(--bg-surface)] border border-[var(--accent-border)] px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-mono text-[var(--text-primary)]"
           >
-            <Info className="w-4 h-4 text-[#4f9eff]" />
+            <Info className="w-4 h-4 text-[var(--accent)]" />
             <span>{toastMessage}</span>
           </motion.div>
         )}
@@ -140,37 +140,37 @@ export default function EducationApp() {
 
       <div className="max-w-4xl mx-auto space-y-10">
         {/* Header */}
-        <div className="pb-4 border-b border-white/8">
+        <div className="pb-4 border-b border-[var(--border)]">
           <div className="flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-[#4f9eff]" />
-            <h1 className="text-xl font-bold tracking-tight text-white font-mono">
+            <GraduationCap className="w-5 h-5 text-[var(--accent)]" />
+            <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)] font-mono">
               Academic Background
             </h1>
           </div>
-          <p className="text-xs text-[#6b6b80] mt-0.5 font-mono">
+          <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono">
             Formal engineering degree, academic coursework, and verified technical credentials.
           </p>
         </div>
 
         {/* Section 1: Vertical Timeline */}
         <div className="space-y-4">
-          <h2 className="text-xs font-mono uppercase tracking-wider text-[#8e8ea0] flex items-center gap-2">
-            <BookOpen className="w-3.5 h-3.5 text-[#4f9eff]" />
+          <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-2">
+            <BookOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>Education Timeline</span>
           </h2>
 
-          <div className="relative pl-6 md:pl-8 space-y-8 before:absolute before:left-2.5 md:before:left-3.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-[#4f9eff] before:via-[#4f9eff]/30 before:to-transparent">
+          <div className="relative pl-6 md:pl-8 space-y-8 before:absolute before:left-2.5 md:before:left-3.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-gradient-to-b before:from-[var(--accent)] before:via-[var(--accent-border)] before:to-transparent">
             {timeline.map((item, idx) => (
               <div key={item.id || idx} className="relative group">
                 {/* Timeline Node Dot */}
-                <div className="absolute -left-6 md:-left-8 top-1.5 w-5 h-5 rounded-full bg-[#141418] border-2 border-[#4f9eff] flex items-center justify-center shadow-[0_0_10px_rgba(79,158,255,0.4)] group-hover:scale-110 transition-transform">
-                  <div className="w-1.5 h-1.5 rounded-full bg-[#4f9eff]" />
+                <div className="absolute -left-6 md:-left-8 top-1.5 w-5 h-5 rounded-full bg-[var(--bg-surface)] border-2 border-[var(--accent)] flex items-center justify-center shadow-[0_0_10px_var(--accent-soft)] group-hover:scale-110 transition-transform">
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
                 </div>
 
                 {/* Timeline Item Content Card */}
-                <div className="bg-[#141418]/85 hover:bg-[#181820] border border-white/8 hover:border-[#4f9eff]/30 rounded-2xl p-5 md:p-6 transition-all shadow-lg">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--accent-border)] rounded-2xl p-5 md:p-6 transition-all shadow-md">
                   <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-1.5">
-                    <h3 className="text-base md:text-lg font-bold text-white tracking-tight flex-1 min-w-0">
+                    <h3 className="text-base md:text-lg font-bold text-[var(--text-primary)] tracking-tight flex-1 min-w-0">
                       <EditableField
                         value={item.institution}
                         isAdmin={isAdminMode}
@@ -179,7 +179,7 @@ export default function EducationApp() {
                       />
                     </h3>
                     <div className="flex items-center gap-2 shrink-0">
-                      <div className="flex items-center gap-1.5 text-xs font-mono text-[#4f9eff] bg-[#4f9eff]/10 px-2 py-0.5 rounded-md border border-[#4f9eff]/20">
+                      <div className="flex items-center gap-1.5 text-xs font-mono text-[var(--accent)] bg-[var(--accent-soft)] px-2 py-0.5 rounded-md border border-[var(--accent-border)]">
                         <Calendar className="w-3 h-3 shrink-0" />
                         <EditableField
                           value={item.yearRange || item.period}
@@ -192,7 +192,7 @@ export default function EducationApp() {
                         <button
                           onClick={() => handleDeleteTimelineItem(idx)}
                           title="Delete timeline item"
-                          className="px-2 py-1 rounded-md bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[10px] font-mono text-rose-400 flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-1 rounded-md bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[10px] font-mono text-[var(--status-danger)] flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                           <span>Delete</span>
@@ -201,7 +201,7 @@ export default function EducationApp() {
                     </div>
                   </div>
 
-                  <div className="text-xs md:text-sm font-semibold text-[#c8c8d8] mb-2">
+                  <div className="text-xs md:text-sm font-semibold text-[var(--text-secondary)] mb-2">
                     <EditableField
                       value={item.degree}
                       isAdmin={isAdminMode}
@@ -217,7 +217,7 @@ export default function EducationApp() {
                     value={item.description || item.details}
                     isAdmin={isAdminMode}
                     onSave={(val) => updateTimelineItem(idx, 'description', val)}
-                    className="text-xs text-[#8e8ea0] leading-relaxed block"
+                    className="text-xs text-[var(--text-muted)] leading-relaxed block"
                     inputClassName="text-xs"
                   />
                 </div>
@@ -229,7 +229,7 @@ export default function EducationApp() {
             <div className="pl-6 md:pl-8 pt-2">
               <button
                 onClick={handleAddTimelineItem}
-                className="px-3.5 py-2 rounded-xl bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] text-xs font-mono font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Add Timeline Item</span>
@@ -239,19 +239,19 @@ export default function EducationApp() {
         </div>
 
         {/* Section 2: Certifications & Workshops Grid */}
-        <div className="space-y-4 pt-4 border-t border-white/8">
+        <div className="space-y-4 pt-4 border-t border-[var(--border)]">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#4f9eff]" />
-              <h2 className="text-xs font-mono uppercase tracking-wider text-[#8e8ea0]">
-                Certifications & Workshops
+              <Award className="w-4 h-4 text-[var(--accent)]" />
+              <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                Certifications &amp; Workshops
               </h2>
             </div>
 
             {isAdminMode && (
               <button
                 onClick={handleAddCert}
-                className="px-3 py-1.5 rounded-xl bg-[#4f9eff]/15 hover:bg-[#4f9eff]/25 border border-[#4f9eff]/40 text-[#4f9eff] text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent)] text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Add Certificate</span>
@@ -263,11 +263,11 @@ export default function EducationApp() {
             {certifications.map((cert, idx) => (
               <div
                 key={cert.id || idx}
-                className="bg-[#141418]/85 hover:bg-[#181820] border border-white/8 hover:border-white/20 rounded-xl p-4.5 transition-all flex flex-col justify-between group shadow-md"
+                className="bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--accent-border)] rounded-xl p-4.5 transition-all flex flex-col justify-between group shadow-sm"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <h4 className="text-xs font-semibold text-white tracking-tight group-hover:text-[#4f9eff] transition-colors flex-1 min-w-0">
+                    <h4 className="text-xs font-semibold text-[var(--text-primary)] tracking-tight group-hover:text-[var(--accent)] transition-colors flex-1 min-w-0">
                       <EditableField
                         value={cert.name}
                         isAdmin={isAdminMode}
@@ -276,7 +276,7 @@ export default function EducationApp() {
                       />
                     </h4>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-[#8e8ea0]">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-[var(--text-muted)] border border-[var(--border)]">
                         <EditableField
                           value={cert.year}
                           isAdmin={isAdminMode}
@@ -288,7 +288,7 @@ export default function EducationApp() {
                         <button
                           onClick={() => handleDeleteCert(idx)}
                           title="Delete certificate"
-                          className="p-1 rounded-md text-[#6b6b80] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--status-danger)] hover:bg-rose-500/10 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -296,7 +296,7 @@ export default function EducationApp() {
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-[#6b6b80] font-mono mb-3">
+                  <p className="text-[11px] text-[var(--text-muted)] font-mono mb-3">
                     Issuer:{' '}
                     <EditableField
                       value={cert.issuer}
@@ -307,24 +307,24 @@ export default function EducationApp() {
                   </p>
 
                   {isAdminMode && (
-                    <div className="mb-3 text-[10px] font-mono text-[#6b6b80]">
+                    <div className="mb-3 text-[10px] font-mono text-[var(--text-muted)]">
                       URL:{' '}
                       <EditableField
                         value={cert.link}
                         isAdmin={true}
                         placeholder="https://..."
                         onSave={(val) => updateCertItem(idx, 'link', val)}
-                        className="text-[#4f9eff]"
+                        className="text-[var(--accent)]"
                         inputClassName="text-[10px]"
                       />
                     </div>
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-white/5 flex items-center justify-end">
+                <div className="pt-2 border-t border-[var(--border)] flex items-center justify-end">
                   <button
                     onClick={() => handleCertificateClick(cert)}
-                    className="px-3 py-1.5 rounded-lg bg-[#1e1e24] hover:bg-[#282834] border border-white/10 hover:border-[#4f9eff]/30 text-[11px] font-mono text-[#8e8ea0] hover:text-[#4f9eff] flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--hover-bg)] border border-[var(--border)] hover:border-[var(--accent-border)] text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>View Certificate</span>
                     <ExternalLink className="w-3 h-3" />

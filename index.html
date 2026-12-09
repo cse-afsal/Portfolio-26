@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-    
+
     <!-- Primary Page Title & Meta Tags -->
     <title>AFSAL OS — Portfolio</title>
     <meta name="title" content="AFSAL OS — Portfolio" />
@@ -25,12 +25,31 @@
     <meta name="twitter:description" content="Explore Afsal's AI/ML engineering projects, deep neural architectures, and verified credentials inside an interactive desktop operating system." />
     <meta name="twitter:image" content="/og-image.png" />
 
+    <!-- Apply saved or system theme before first paint to prevent flash -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('afsal_os_theme');
+          var theme = raw ? JSON.parse(raw) : null;
+          if (theme !== 'light' && theme !== 'dark') {
+            theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'light'
+              : 'dark';
+          }
+          document.documentElement.setAttribute('data-theme', theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#0d0d0f] text-[#e8e8f0] select-none font-sans antialiased overflow-x-hidden">
+  <body class="select-none font-sans antialiased overflow-x-hidden">
     <div id="root" class="w-full min-h-screen"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
