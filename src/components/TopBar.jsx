@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Volume2,
   VolumeX,
@@ -25,6 +25,7 @@ export default function TopBar() {
 
   const [timeStr, setTimeStr] = useState('')
   const [dateStr, setDateStr] = useState('')
+  const clockClicksRef = useRef([])
 
   useEffect(() => {
     const updateTime = () => {
@@ -67,6 +68,18 @@ export default function TopBar() {
     } else {
       openApp('terminal')
       notify("Tip: Run 'sudo admin' in Terminal to unlock editing mode.")
+    }
+  }
+
+  const handleClockClick = () => {
+    const now = Date.now()
+    const recent = clockClicksRef.current.filter((t) => now - t < 2000)
+    recent.push(now)
+    clockClicksRef.current = recent
+    if (recent.length >= 5) {
+      clockClicksRef.current = []
+      playClickSound()
+      openApp('secret')
     }
   }
 
@@ -165,8 +178,11 @@ export default function TopBar() {
           {dateStr}
         </span>
 
-        {/* Live 24h Clock */}
-        <span className="text-[var(--text-primary)] font-medium tracking-wide">
+        {/* Live 24h Clock (click 5x fast for Secret Easter Egg) */}
+        <span
+          onClick={handleClockClick}
+          className="text-[var(--text-primary)] font-medium tracking-wide cursor-pointer"
+        >
           {timeStr}
         </span>
       </div>

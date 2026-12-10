@@ -11,6 +11,7 @@ import {
   Mail,
   FileCode,
   Image as ImageIcon,
+  Settings,
   ArrowRight,
   Command,
 } from 'lucide-react'
@@ -26,6 +27,7 @@ const SEARCH_APPS = [
   { id: 'achievements', name: 'Achievements', desc: 'Competitive hackathon awards & distinctions', icon: Award, color: 'text-yellow-500' },
   { id: 'contact', name: 'Mail — Contact', desc: 'Direct message dispatcher & verification links', icon: Mail, color: 'text-teal-500' },
   { id: 'wallpapers', name: 'Wallpapers', desc: 'Animated dark & light desktop wallpapers', icon: ImageIcon, color: 'text-violet-500' },
+  { id: 'settings', name: 'Settings', desc: 'System preferences, accent colors & accessibility', icon: Settings, color: 'text-[var(--text-secondary)]' },
   { id: 'readme', name: 'README.txt', desc: 'How to use and navigate AFSAL OS portfolio', icon: FileCode, color: 'text-rose-500' },
 ]
 

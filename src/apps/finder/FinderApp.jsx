@@ -31,6 +31,7 @@ export default function FinderApp() {
   }, [allProjects])
 
   const [selectedCategory, setSelectedCategory] = useState('All Projects')
+  const [visibleCount, setVisibleCount] = useState(18)
   const [activeProjectId, setActiveProjectId] = useState(null)
   const [tooltipInfo, setTooltipInfo] = useState(null)
   const [addingTechId, setAddingTechId] = useState(null)
@@ -49,7 +50,20 @@ export default function FinderApp() {
   const handleCategoryClick = (cat) => {
     playClickSound()
     setSelectedCategory(cat)
+    setVisibleCount(18)
   }
+
+  const handleGridScroll = (e) => {
+    const el = e.currentTarget
+    if (
+      visibleCount < filteredProjects.length &&
+      el.scrollTop + el.clientHeight >= el.scrollHeight - 160
+    ) {
+      setVisibleCount((prev) => Math.min(filteredProjects.length, prev + 12))
+    }
+  }
+
+  const displayedProjects = filteredProjects.slice(0, visibleCount)
 
   const handleCardClick = (project) => {
     playClickSound()
@@ -256,9 +270,12 @@ export default function FinderApp() {
         </div>
 
         {/* Right Area */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-[var(--bg-base)]">
+        <div
+          onScroll={handleGridScroll}
+          className="flex-1 overflow-y-auto p-4 md:p-6 bg-[var(--bg-base)]"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredProjects.map((project) => (
+            {displayedProjects.map((project) => (
               <div
                 key={project.id}
                 onClick={() => handleCardClick(project)}

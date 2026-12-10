@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { motion, MotionConfig } from 'framer-motion'
 import {
   Terminal,
   User,
@@ -10,6 +10,8 @@ import {
   FolderTree,
   FileCode,
   Image as ImageIcon,
+  Settings,
+  Sparkles,
   Smartphone,
 } from 'lucide-react'
 import useOSStore from './store/useOSStore'
@@ -25,7 +27,7 @@ import SpotlightSearch from './components/SpotlightSearch'
 import AboutThisOSModal from './components/AboutThisOSModal'
 import MobilePortfolio from './components/MobilePortfolio'
 
-// Lazy-loaded App Chunks for optimum performance
+// Lazy-loaded App Chunks
 const TerminalApp = lazy(() => import('./apps/terminal/TerminalApp'))
 const AboutApp = lazy(() => import('./apps/about/AboutApp'))
 const FinderApp = lazy(() => import('./apps/finder/FinderApp'))
@@ -34,7 +36,22 @@ const EducationApp = lazy(() => import('./apps/education/EducationApp'))
 const AchievementsApp = lazy(() => import('./apps/achievements/AchievementsApp'))
 const ContactApp = lazy(() => import('./apps/contact/ContactApp'))
 const WallpapersApp = lazy(() => import('./apps/wallpapers/WallpapersApp'))
+const SettingsApp = lazy(() => import('./apps/settings/SettingsApp'))
 const ReadmeViewer = lazy(() => import('./components/ReadmeViewer'))
+const SecretApp = lazy(() => import('./components/SecretApp'))
+
+const KONAMI_SEQUENCE = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+  'b',
+  'a',
+]
 
 function WindowLoader() {
   return (
@@ -49,6 +66,9 @@ export default function App() {
   const isBooted = useOSStore((s) => s.isBooted)
   const setBooted = useOSStore((s) => s.setBooted)
   const isAdminMode = useOSStore((s) => s.isAdminMode)
+  const reducedMotion = useOSStore((s) => s.settings.reducedMotion)
+  const isKonamiGlitch = useOSStore((s) => s.isKonamiGlitch)
+  const triggerKonamiGlitch = useOSStore((s) => s.triggerKonamiGlitch)
 
   const [isMobileScreen, setIsMobileScreen] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
@@ -63,119 +83,146 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
+  // Global Konami Code listener (↑ ↑ ↓ ↓ ← → ← → B A)
+  useEffect(() => {
+    let buffer = []
+    const handleKeyDown = (e) => {
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+      buffer = [...buffer, key].slice(-KONAMI_SEQUENCE.length)
+      if (
+        buffer.length === KONAMI_SEQUENCE.length &&
+        buffer.every((val, idx) => val === KONAMI_SEQUENCE[idx])
+      ) {
+        buffer = []
+        triggerKonamiGlitch()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [triggerKonamiGlitch])
+
   if (isMobileScreen && !forceDesktop) {
-    return <MobilePortfolio onSwitchToDesktop={() => setForceDesktop(true)} />
+    return (
+      <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+        <MobilePortfolio onSwitchToDesktop={() => setForceDesktop(true)} />
+      </MotionConfig>
+    )
   }
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans select-none flex flex-col relative transition-colors duration-300">
-      {/* 1. Animated Boot Sequence */}
-      {!isBooted && (
-        <BootScreen onBootComplete={() => setBooted(true)} />
-      )}
-
-      {/* Floating Toggle on Mobile if user is currently in Forced Desktop mode */}
-      {isMobileScreen && forceDesktop && (
-        <button
-          onClick={() => setForceDesktop(false)}
-          className="fixed bottom-20 left-4 z-50 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--accent-border)] text-[var(--accent)] text-xs font-mono shadow-2xl flex items-center gap-1.5 cursor-pointer"
-        >
-          <Smartphone className="w-3.5 h-3.5" />
-          <span>Mobile View</span>
-        </button>
-      )}
-
-      {/* 2. Desktop Environment (fades in smoothly after boot) */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: isBooted ? 1 : 0 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        className="w-full h-full flex flex-col relative overflow-hidden"
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <div
+        className={`w-screen h-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans select-none flex flex-col relative transition-colors duration-300 ${
+          isKonamiGlitch ? 'konami-glitch-active' : ''
+        }`}
       >
-        {/* Persistent Top Admin Banner when logged in */}
-        <AdminBanner />
+        {/* 1. Animated Boot Sequence */}
+        {!isBooted && (
+          <BootScreen onBootComplete={() => setBooted(true)} />
+        )}
 
-        {/* Top Slim Menubar (22px) */}
-        <TopBar />
+        {/* Floating Toggle on Mobile if user is currently in Forced Desktop mode */}
+        {isMobileScreen && forceDesktop && (
+          <button
+            onClick={() => setForceDesktop(false)}
+            className="fixed bottom-20 left-4 z-50 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] backdrop-blur-md border border-[var(--accent-border)] text-[var(--accent)] text-xs font-mono shadow-2xl flex items-center gap-1.5 cursor-pointer"
+          >
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>Mobile View</span>
+          </button>
+        )}
 
-        {/* Center Desktop Canvas with Animated Wallpaper & Desktop Shortcuts */}
-        <div
-          className={`flex-1 w-full relative overflow-hidden transition-[padding] duration-150 ${
-            isAdminMode ? 'pt-[50px]' : 'pt-[22px]'
-          }`}
+        {/* 2. Desktop Environment */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: isBooted ? 1 : 0 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+          className="w-full h-full flex flex-col relative overflow-hidden"
         >
-          <Desktop>
-            <Window id="terminal" title="Terminal — zsh" icon={Terminal}>
-              <Suspense fallback={<WindowLoader />}>
-                <TerminalApp />
-              </Suspense>
-            </Window>
+          <AdminBanner />
+          <TopBar />
 
-            <Window id="about" title="About Me" icon={User}>
-              <Suspense fallback={<WindowLoader />}>
-                <AboutApp />
-              </Suspense>
-            </Window>
+          <div
+            className={`flex-1 w-full relative overflow-hidden transition-[padding] duration-150 ${
+              isAdminMode ? 'pt-[50px]' : 'pt-[22px]'
+            }`}
+          >
+            <Desktop>
+              <Window id="terminal" title="Terminal — zsh" icon={Terminal}>
+                <Suspense fallback={<WindowLoader />}>
+                  <TerminalApp />
+                </Suspense>
+              </Window>
 
-            <Window id="finder" title="Finder — Projects" icon={FolderTree}>
-              <Suspense fallback={<WindowLoader />}>
-                <FinderApp />
-              </Suspense>
-            </Window>
+              <Window id="about" title="About Me" icon={User}>
+                <Suspense fallback={<WindowLoader />}>
+                  <AboutApp />
+                </Suspense>
+              </Window>
 
-            <Window id="skills" title="Skills.exe" icon={Cpu}>
-              <Suspense fallback={<WindowLoader />}>
-                <SkillsApp />
-              </Suspense>
-            </Window>
+              <Window id="finder" title="Finder — Projects" icon={FolderTree}>
+                <Suspense fallback={<WindowLoader />}>
+                  <FinderApp />
+                </Suspense>
+              </Window>
 
-            <Window id="education" title="Education" icon={GraduationCap}>
-              <Suspense fallback={<WindowLoader />}>
-                <EducationApp />
-              </Suspense>
-            </Window>
+              <Window id="skills" title="Skills.exe" icon={Cpu}>
+                <Suspense fallback={<WindowLoader />}>
+                  <SkillsApp />
+                </Suspense>
+              </Window>
 
-            <Window id="achievements" title="Achievements" icon={Award}>
-              <Suspense fallback={<WindowLoader />}>
-                <AchievementsApp />
-              </Suspense>
-            </Window>
+              <Window id="education" title="Education" icon={GraduationCap}>
+                <Suspense fallback={<WindowLoader />}>
+                  <EducationApp />
+                </Suspense>
+              </Window>
 
-            <Window id="contact" title="Mail — Contact Afsal" icon={Mail}>
-              <Suspense fallback={<WindowLoader />}>
-                <ContactApp />
-              </Suspense>
-            </Window>
+              <Window id="achievements" title="Achievements" icon={Award}>
+                <Suspense fallback={<WindowLoader />}>
+                  <AchievementsApp />
+                </Suspense>
+              </Window>
 
-            <Window id="wallpapers" title="Wallpapers" icon={ImageIcon}>
-              <Suspense fallback={<WindowLoader />}>
-                <WallpapersApp />
-              </Suspense>
-            </Window>
+              <Window id="contact" title="Mail — Contact Afsal" icon={Mail}>
+                <Suspense fallback={<WindowLoader />}>
+                  <ContactApp />
+                </Suspense>
+              </Window>
 
-            <Window id="readme" title="README.txt" icon={FileCode}>
-              <Suspense fallback={<WindowLoader />}>
-                <ReadmeViewer />
-              </Suspense>
-            </Window>
-          </Desktop>
-        </div>
+              <Window id="wallpapers" title="Wallpapers" icon={ImageIcon}>
+                <Suspense fallback={<WindowLoader />}>
+                  <WallpapersApp />
+                </Suspense>
+              </Window>
 
-        {/* Bottom macOS Dock */}
-        <Dock />
+              <Window id="settings" title="Settings" icon={Settings}>
+                <Suspense fallback={<WindowLoader />}>
+                  <SettingsApp />
+                </Suspense>
+              </Window>
 
-        {/* Desktop Context Menu */}
-        <ContextMenu />
+              <Window id="readme" title="README.txt" icon={FileCode}>
+                <Suspense fallback={<WindowLoader />}>
+                  <ReadmeViewer />
+                </Suspense>
+              </Window>
 
-        {/* System Notifications Overlay */}
-        <Notifications />
+              <Window id="secret" title="Secret" icon={Sparkles}>
+                <Suspense fallback={<WindowLoader />}>
+                  <SecretApp />
+                </Suspense>
+              </Window>
+            </Desktop>
+          </div>
 
-        {/* Spotlight Search Overlay */}
-        <SpotlightSearch />
-
-        {/* About This OS Mini Window */}
-        <AboutThisOSModal />
-      </motion.div>
-    </div>
+          <Dock />
+          <ContextMenu />
+          <Notifications />
+          <SpotlightSearch />
+          <AboutThisOSModal />
+        </motion.div>
+      </div>
+    </MotionConfig>
   )
 }

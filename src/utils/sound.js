@@ -16,9 +16,17 @@ function getAudioContext() {
   return audioCtx
 }
 
+function getMasterGainMultiplier() {
+  const { soundEnabled, settings } = useOSStore.getState()
+  if (!soundEnabled) return 0
+  const vol = typeof settings?.volume === 'number' ? settings.volume : 70
+  return Math.max(0, Math.min(1, vol / 100))
+}
+
 // Gentle soft OS click
 export function playClickSound() {
-  if (!useOSStore.getState().soundEnabled) return
+  const mult = getMasterGainMultiplier()
+  if (mult <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
 
@@ -30,7 +38,7 @@ export function playClickSound() {
     osc.frequency.setValueAtTime(800, ctx.currentTime)
     osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.04)
 
-    gain.gain.setValueAtTime(0.04, ctx.currentTime)
+    gain.gain.setValueAtTime(0.04 * mult, ctx.currentTime)
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04)
 
     osc.connect(gain)
@@ -45,7 +53,10 @@ export function playClickSound() {
 
 // Window open swoosh
 export function playWindowOpenSound() {
-  if (!useOSStore.getState().soundEnabled) return
+  const { settings } = useOSStore.getState()
+  if (settings?.windowSounds === false) return
+  const mult = getMasterGainMultiplier()
+  if (mult <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
 
@@ -57,7 +68,7 @@ export function playWindowOpenSound() {
     osc.frequency.setValueAtTime(320, ctx.currentTime)
     osc.frequency.exponentialRampToValueAtTime(640, ctx.currentTime + 0.08)
 
-    gain.gain.setValueAtTime(0.035, ctx.currentTime)
+    gain.gain.setValueAtTime(0.035 * mult, ctx.currentTime)
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08)
 
     osc.connect(gain)
@@ -72,7 +83,10 @@ export function playWindowOpenSound() {
 
 // Soft whoosh when closing a window
 export function playWindowCloseSound() {
-  if (!useOSStore.getState().soundEnabled) return
+  const { settings } = useOSStore.getState()
+  if (settings?.windowSounds === false) return
+  const mult = getMasterGainMultiplier()
+  if (mult <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
 
@@ -84,7 +98,7 @@ export function playWindowCloseSound() {
     osc.frequency.setValueAtTime(540, ctx.currentTime)
     osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.09)
 
-    gain.gain.setValueAtTime(0.03, ctx.currentTime)
+    gain.gain.setValueAtTime(0.03 * mult, ctx.currentTime)
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09)
 
     osc.connect(gain)
@@ -97,9 +111,12 @@ export function playWindowCloseSound() {
   }
 }
 
-// Soft terminal keystroke sound (very quiet)
+// Soft terminal keystroke sound
 export function playKeySound() {
-  if (!useOSStore.getState().soundEnabled) return
+  const { settings } = useOSStore.getState()
+  if (settings?.terminalSounds === false) return
+  const mult = getMasterGainMultiplier()
+  if (mult <= 0) return
   const ctx = getAudioContext()
   if (!ctx) return
 
@@ -111,7 +128,7 @@ export function playKeySound() {
     osc.frequency.setValueAtTime(1100, ctx.currentTime)
     osc.frequency.exponentialRampToValueAtTime(850, ctx.currentTime + 0.018)
 
-    gain.gain.setValueAtTime(0.012, ctx.currentTime)
+    gain.gain.setValueAtTime(0.014 * mult, ctx.currentTime)
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.018)
 
     osc.connect(gain)
@@ -119,6 +136,36 @@ export function playKeySound() {
 
     osc.start()
     osc.stop(ctx.currentTime + 0.018)
+  } catch {
+    // ignore
+  }
+}
+
+// Subtle notification chime
+export function playNotificationSound() {
+  const { settings } = useOSStore.getState()
+  if (settings?.notificationSounds === false) return
+  const mult = getMasterGainMultiplier()
+  if (mult <= 0) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  try {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime)
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.05)
+
+    gain.gain.setValueAtTime(0.028 * mult, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    osc.start()
+    osc.stop(ctx.currentTime + 0.14)
   } catch {
     // ignore
   }
