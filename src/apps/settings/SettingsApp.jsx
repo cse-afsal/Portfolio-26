@@ -1,183 +1,422 @@
+import { useState } from 'react'
 import {
-  Monitor,
+  Palette,
   Volume2,
-  VolumeX,
-  Cpu,
+  Eye,
   Info,
+  Sun,
+  Moon,
+  Monitor,
+  Image as ImageIcon,
+  RotateCcw,
   Check,
+  Terminal,
 } from 'lucide-react'
-import useOSStore from '../../store/useOSStore'
-import systemData from '../../data/system.json'
-import { playClickSound, playWindowOpenSound } from '../../utils/sound'
+import useOSStore, { ACCENT_PRESETS } from '../../store/useOSStore'
+import { playClickSound } from '../../utils/sound'
+
+const PANELS = [
+  { id: 'appearance', label: 'Appearance', icon: Palette },
+  { id: 'sound', label: 'Sound', icon: Volume2 },
+  { id: 'accessibility', label: 'Accessibility', icon: Eye },
+  { id: 'about', label: 'About', icon: Info },
+]
+
+function ToggleSwitch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => {
+        playClickSound()
+        onChange(!checked)
+      }}
+      className={`w-10 h-5.5 rounded-full p-0.5 transition-colors cursor-pointer flex items-center shrink-0 ${
+        checked ? 'bg-[var(--accent)]' : 'bg-[var(--bg-elevated)] border border-[var(--border-strong)]'
+      }`}
+    >
+      <span
+        className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${
+          checked ? 'translate-x-4.5' : 'translate-x-0'
+        }`}
+      />
+    </button>
+  )
+}
 
 export default function SettingsApp() {
-  const wallpaper = useOSStore((s) => s.wallpaper)
-  const setWallpaper = useOSStore((s) => s.setWallpaper)
+  const [activePanel, setActivePanel] = useState('appearance')
+
+  const settings = useOSStore((s) => s.settings)
+  const theme = useOSStore((s) => s.theme)
+  const updateSettings = useOSStore((s) => s.updateSettings)
   const soundEnabled = useOSStore((s) => s.soundEnabled)
-  const toggleSound = useOSStore((s) => s.toggleSound)
-
-  const wallpapers = systemData.wallpapers || []
-  const specs = systemData.os.specs || {}
-
-  const handleWallpaperChange = (id) => {
-    playClickSound()
-    setWallpaper(id)
-  }
-
-  const handleSoundToggle = () => {
-    toggleSound()
-    if (!soundEnabled) {
-      setTimeout(() => playClickSound(), 50)
-    }
-  }
-
-  const handleTestSound = () => {
-    playWindowOpenSound()
-  }
+  const setSoundEnabled = useOSStore((s) => s.setSoundEnabled)
+  const openApp = useOSStore((s) => s.openApp)
+  const resetAllSettings = useOSStore((s) => s.resetAllSettings)
+  const notify = useOSStore((s) => s.notify)
 
   return (
-    <div className="p-6 md:p-8 space-y-6 text-[#e8e8f0] font-sans">
-      {/* Header */}
-      <div className="pb-6 border-b border-white/8">
-        <h1 className="text-2xl font-bold tracking-tight text-white">System Preferences</h1>
-        <p className="text-xs text-[#6b6b80] mt-1">
-          Customize desktop environment visual theme, audio feedback, and inspect system telemetry.
-        </p>
-      </div>
-
-      {/* Section 1: Desktop Wallpaper */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Monitor className="w-4 h-4 text-[#4f9eff]" />
-          <h2 className="text-sm font-semibold text-white tracking-tight">Desktop Wallpaper</h2>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {wallpapers.map((w) => {
-            const isSelected = wallpaper === w.id
+    <div className="w-full h-full flex bg-[var(--bg-base)] text-[var(--text-primary)] font-sans select-none overflow-hidden">
+      {/* Left Sidebar (macOS System Preferences style) */}
+      <aside className="w-44 sm:w-52 bg-[var(--bg-surface)] border-r border-[var(--border)] p-3 flex flex-col justify-between shrink-0">
+        <div className="space-y-1">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] px-2.5 py-1.5">
+            Preferences
+          </div>
+          {PANELS.map((panel) => {
+            const Icon = panel.icon
+            const isActive = activePanel === panel.id
             return (
               <button
-                key={w.id}
-                onClick={() => handleWallpaperChange(w.id)}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative overflow-hidden group ${
-                  isSelected
-                    ? 'border-[#4f9eff] bg-[#1a2336]/60 shadow-lg shadow-blue-500/10'
-                    : 'border-white/10 hover:border-white/20 bg-[#141418]'
+                key={panel.id}
+                onClick={() => {
+                  playClickSound()
+                  setActivePanel(panel.id)
+                }}
+                className={`w-full px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2.5 transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold shadow-sm'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--hover-bg)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {/* Mini wallpaper preview box */}
-                <div
-                  className="w-full h-16 rounded-lg mb-2.5 border border-white/10 relative"
-                  style={{ background: w.style }}
-                >
-                  {isSelected && (
-                    <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#4f9eff] text-black flex items-center justify-center shadow-md">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="text-xs font-semibold text-white truncate">{w.name}</div>
-                <div className="text-[10px] font-mono text-[#6b6b80] mt-0.5">
-                  {isSelected ? 'Active Wallpaper' : 'Click to Apply'}
-                </div>
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{panel.label}</span>
               </button>
             )
           })}
         </div>
-      </div>
 
-      {/* Section 2: Audio Preferences */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center gap-2">
-          {soundEnabled ? (
-            <Volume2 className="w-4 h-4 text-[#4f9eff]" />
-          ) : (
-            <VolumeX className="w-4 h-4 text-[#6b6b80]" />
-          )}
-          <h2 className="text-sm font-semibold text-white tracking-tight">Audio & Feedback</h2>
+        <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)] text-[10px] font-mono text-[var(--text-muted)]">
+          Saved automatically to <span className="text-[var(--accent)]">localStorage</span>.
         </div>
+      </aside>
 
-        <div className="bg-[#141418] border border-white/8 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-semibold text-white">Synthesized Audio Effects</div>
-            <p className="text-[11px] text-[#6b6b80] mt-0.5 max-w-md">
-              Procedural Web Audio API sound triggers for clicks, window gestures, and terminal keystrokes. Zero external asset downloads.
-            </p>
-          </div>
+      {/* Right Content Panel */}
+      <main className="flex-1 overflow-y-auto p-5 md:p-7 space-y-6">
+        {activePanel === 'appearance' && (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Appearance</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Customize theme, accent colors, typography scale, and dock layout.
+              </p>
+            </div>
 
-          <div className="flex items-center gap-2">
-            {soundEnabled && (
+            {/* Theme Mode */}
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-[var(--text-primary)]">Theme Mode</div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { id: 'light', label: 'Light', icon: Sun },
+                  { id: 'dark', label: 'Dark', icon: Moon },
+                  { id: 'system', label: 'System', icon: Monitor },
+                ].map((opt) => {
+                  const Icon = opt.icon
+                  const isActive = settings.themeMode === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => {
+                        playClickSound()
+                        updateSettings({ themeMode: opt.id })
+                      }}
+                      className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] font-semibold'
+                          : 'bg-[var(--bg-elevated)] border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--accent-border)]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{opt.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Accent Color Picker */}
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-[var(--text-primary)]">Accent Color</div>
+              <div className="flex flex-wrap gap-3">
+                {ACCENT_PRESETS.map((preset) => {
+                  const swatchColor = theme === 'light' ? preset.light : preset.dark
+                  const isSelected = settings.accentColor === preset.id
+                  return (
+                    <button
+                      key={preset.id}
+                      onClick={() => {
+                        playClickSound()
+                        updateSettings({ accentColor: preset.id })
+                      }}
+                      title={preset.name}
+                      className="flex flex-col items-center gap-1 cursor-pointer group"
+                    >
+                      <div
+                        style={{ backgroundColor: swatchColor }}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform group-hover:scale-110 ${
+                          isSelected ? 'ring-2 ring-offset-2 ring-[var(--text-primary)] ring-offset-[var(--bg-surface)]' : ''
+                        }`}
+                      >
+                        {isSelected && <Check className="w-4 h-4 text-white drop-shadow" />}
+                      </div>
+                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                        {preset.name}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Font Size & Dock Position */}
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">Font Size</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Scales base interface text</div>
+                </div>
+                <div className="flex items-center gap-1 bg-[var(--bg-elevated)] p-1 rounded-xl border border-[var(--border)]">
+                  {['small', 'medium', 'large'].map((sz) => (
+                    <button
+                      key={sz}
+                      onClick={() => {
+                        playClickSound()
+                        updateSettings({ fontSize: sz })
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono capitalize transition-colors cursor-pointer ${
+                        settings.fontSize === sz
+                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="h-px bg-[var(--border)]" />
+
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">Dock Position</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Choose screen edge alignment</div>
+                </div>
+                <div className="flex items-center gap-1 bg-[var(--bg-elevated)] p-1 rounded-xl border border-[var(--border)]">
+                  {['bottom', 'left', 'right'].map((pos) => (
+                    <button
+                      key={pos}
+                      onClick={() => {
+                        playClickSound()
+                        updateSettings({ dockPosition: pos })
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono capitalize transition-colors cursor-pointer ${
+                        settings.dockPosition === pos
+                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {pos}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Wallpaper Shortcut */}
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 flex items-center justify-between">
+              <div>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">Desktop Wallpaper</div>
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Browse 8 animated dark &amp; light wallpapers
+                </div>
+              </div>
               <button
-                onClick={handleTestSound}
-                className="px-3 py-1.5 rounded-lg bg-[#1e1e24] hover:bg-[#282834] border border-white/10 text-xs text-[#8e8ea0] hover:text-white transition-colors cursor-pointer"
+                onClick={() => {
+                  playClickSound()
+                  openApp('wallpapers')
+                }}
+                className="px-3.5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
-                Test Sound
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Open Wallpapers</span>
               </button>
-            )}
-
-            <button
-              onClick={handleSoundToggle}
-              className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                soundEnabled
-                  ? 'bg-[#4f9eff] text-black shadow-md shadow-blue-500/20'
-                  : 'bg-[#1e1e24] text-[#8e8ea0] border border-white/10 hover:text-white'
-              }`}
-            >
-              {soundEnabled ? 'Enabled' : 'Muted'}
-            </button>
+            </div>
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Section 3: Hardware Specifications */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center gap-2">
-          <Cpu className="w-4 h-4 text-[#4f9eff]" />
-          <h2 className="text-sm font-semibold text-white tracking-tight">Hardware & Workstation Specs</h2>
-        </div>
+        {activePanel === 'sound' && (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Sound</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Configure Web Audio API sound effects and master volume.
+              </p>
+            </div>
 
-        <div className="bg-[#141418] border border-white/8 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          <div className="p-2.5 rounded-lg bg-[#1e1e24]/60 border border-white/5">
-            <span className="text-[10px] font-mono text-[#6b6b80] uppercase tracking-wider block">Host Node</span>
-            <span className="text-xs font-mono text-white mt-0.5 block truncate">{specs.host}</span>
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">Master System Audio</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Enable or mute all OS sounds</div>
+                </div>
+                <ToggleSwitch
+                  label="Master System Audio"
+                  checked={soundEnabled}
+                  onChange={(val) => setSoundEnabled(val)}
+                />
+              </div>
+
+              <div className="h-px bg-[var(--border)]" />
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[var(--text-primary)]">Master Volume</span>
+                  <span className="font-mono text-[var(--accent)]">{settings.volume}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={settings.volume}
+                  onChange={(e) => updateSettings({ volume: Number(e.target.value) })}
+                  className="w-full accent-[var(--accent)] cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[var(--text-primary)]">Window open / close sounds</span>
+                <ToggleSwitch
+                  label="Window sounds"
+                  checked={settings.windowSounds}
+                  onChange={(val) => updateSettings({ windowSounds: val })}
+                />
+              </div>
+
+              <div className="h-px bg-[var(--border)]" />
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[var(--text-primary)]">Terminal keystroke sounds</span>
+                <ToggleSwitch
+                  label="Terminal sounds"
+                  checked={settings.terminalSounds}
+                  onChange={(val) => updateSettings({ terminalSounds: val })}
+                />
+              </div>
+
+              <div className="h-px bg-[var(--border)]" />
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[var(--text-primary)]">Notification chimes</span>
+                <ToggleSwitch
+                  label="Notification sounds"
+                  checked={settings.notificationSounds}
+                  onChange={(val) => updateSettings({ notificationSounds: val })}
+                />
+              </div>
+            </div>
           </div>
+        )}
 
-          <div className="p-2.5 rounded-lg bg-[#1e1e24]/60 border border-white/5">
-            <span className="text-[10px] font-mono text-[#6b6b80] uppercase tracking-wider block">Neural Engine</span>
-            <span className="text-xs font-mono text-[#4f9eff] mt-0.5 block truncate">{specs.cpu}</span>
+        {activePanel === 'accessibility' && (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Accessibility</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Adjust motion and contrast preferences for comfortable reading.
+              </p>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">Reduced Motion</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Disables window transitions, dock bounce, and CSS animations
+                  </div>
+                </div>
+                <ToggleSwitch
+                  label="Reduced Motion"
+                  checked={settings.reducedMotion}
+                  onChange={(val) => {
+                    updateSettings({ reducedMotion: val })
+                    notify(`Reduced motion ${val ? 'enabled' : 'disabled'}`)
+                  }}
+                />
+              </div>
+
+              <div className="h-px bg-[var(--border)]" />
+
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">High Contrast</div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Increases border visibility and muted text legibility
+                  </div>
+                </div>
+                <ToggleSwitch
+                  label="High Contrast"
+                  checked={settings.highContrast}
+                  onChange={(val) => {
+                    updateSettings({ highContrast: val })
+                    notify(`High contrast ${val ? 'enabled' : 'disabled'}`)
+                  }}
+                />
+              </div>
+            </div>
           </div>
+        )}
 
-          <div className="p-2.5 rounded-lg bg-[#1e1e24]/60 border border-white/5">
-            <span className="text-[10px] font-mono text-[#6b6b80] uppercase tracking-wider block">Acceleration</span>
-            <span className="text-xs font-mono text-cyan-400 mt-0.5 block truncate">{specs.gpu}</span>
+        {activePanel === 'about' && (
+          <div className="space-y-6 max-w-xl">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-6 flex flex-col items-center text-center space-y-3 shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent)] glow-accent-subtle">
+                <Terminal className="w-7 h-7" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold font-mono text-[var(--text-primary)]">
+                  AFSAL OS
+                </h2>
+                <p className="text-xs font-mono text-[var(--accent)]">
+                  Version 1.0.0 • Build December 2026
+                </p>
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] max-w-md leading-relaxed">
+                An interactive web operating system portfolio crafted to showcase AI/ML engineering, Deep Learning systems, and software craft.
+              </p>
+              <div className="pt-2 text-[11px] font-mono text-[var(--text-muted)]">
+                Built by Afsal with React, Framer Motion, Tailwind
+              </div>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-rose-500/25 rounded-2xl p-4 flex items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  Reset All Settings
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)]">
+                  Clears all localStorage preferences, saved edits, and reloads AFSAL OS.
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  playClickSound()
+                  resetAllSettings()
+                }}
+                className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-[var(--status-danger)] text-xs font-mono font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset All Settings</span>
+              </button>
+            </div>
           </div>
-
-          <div className="p-2.5 rounded-lg bg-[#1e1e24]/60 border border-white/5">
-            <span className="text-[10px] font-mono text-[#6b6b80] uppercase tracking-wider block">Memory Buffer</span>
-            <span className="text-xs font-mono text-white mt-0.5 block truncate">{specs.memory}</span>
-          </div>
-
-          <div className="p-2.5 rounded-lg bg-[#1e1e24]/60 border border-white/5">
-            <span className="text-[10px] font-mono text-[#6b6b80] uppercase tracking-wider block">Kernel</span>
-            <span className="text-xs font-mono text-white mt-0.5 block truncate">{specs.kernel}</span>
-          </div>
-
-          <div className="p-2.5 rounded-lg bg-[#1e1e24]/60 border border-white/5">
-            <span className="text-[10px] font-mono text-[#6b6b80] uppercase tracking-wider block">Shell</span>
-            <span className="text-xs font-mono text-emerald-400 mt-0.5 block truncate">{specs.shell}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Section 4: OS Metadata */}
-      <div className="pt-2 border-t border-white/8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6b6b80]">
-        <div className="flex items-center gap-2">
-          <Info className="w-3.5 h-3.5 text-[#4f9eff]" />
-          <span>Afsal OS {systemData.os.version} ({systemData.os.codename})</span>
-        </div>
-        <span className="font-mono text-[10px]">Built with React, Vite, Tailwind CSS, Framer Motion & Zustand</span>
-      </div>
+        )}
+      </main>
     </div>
   )
 }

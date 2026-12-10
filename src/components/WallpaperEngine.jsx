@@ -11,6 +11,8 @@ function CanvasWallpaper({ mode, compact = false }) {
     if (!ctx) return
 
     let animationFrameId = 0
+    let lastFrameTime = 0
+    const FRAME_INTERVAL = 1000 / 30 // Cap Canvas wallpapers to 30fps
     let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth)
     let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight)
 
@@ -62,6 +64,12 @@ function CanvasWallpaper({ mode, compact = false }) {
     })
 
     const render = (timestamp) => {
+      if (timestamp - lastFrameTime < FRAME_INTERVAL) {
+        animationFrameId = requestAnimationFrame(render)
+        return
+      }
+      lastFrameTime = timestamp
+
       if (mode === 'particle_field') {
         ctx.fillStyle = '#09090d'
         ctx.fillRect(0, 0, width, height)

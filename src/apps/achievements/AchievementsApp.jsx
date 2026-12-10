@@ -31,6 +31,7 @@ const CATEGORY_COLORS = {
 
 export default function AchievementsApp() {
   const [activeTab, setActiveTab] = useState('All')
+  const [visibleCount, setVisibleCount] = useState(18)
 
   const isAdminMode = useOSStore((s) => s.isAdminMode)
   const achievementsData = useOSStore((s) => s.portfolioData.achievements)
@@ -49,7 +50,20 @@ export default function AchievementsApp() {
   const handleTabClick = (tab) => {
     playClickSound()
     setActiveTab(tab)
+    setVisibleCount(18)
   }
+
+  const handleScroll = (e) => {
+    const el = e.currentTarget
+    if (
+      visibleCount < filteredItems.length &&
+      el.scrollTop + el.clientHeight >= el.scrollHeight - 160
+    ) {
+      setVisibleCount((prev) => Math.min(filteredItems.length, prev + 12))
+    }
+  }
+
+  const displayedItems = filteredItems.slice(0, visibleCount)
 
   const updateAchievementField = (id, field, value) => {
     updatePortfolioSection('achievements', (prev) => ({
@@ -86,7 +100,10 @@ export default function AchievementsApp() {
   }
 
   return (
-    <div className="w-full h-full overflow-y-auto p-5 md:p-8 text-[var(--text-primary)] font-sans select-none flex flex-col justify-between">
+    <div
+      onScroll={handleScroll}
+      className="w-full h-full overflow-y-auto p-5 md:p-8 text-[var(--text-primary)] font-sans select-none flex flex-col justify-between"
+    >
       <div className="space-y-6">
         {/* Top Header & Filter Tabs */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
@@ -156,7 +173,7 @@ export default function AchievementsApp() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredItems.map((item) => {
+            {displayedItems.map((item) => {
               const Icon = CATEGORY_ICONS[item.category] || Sparkles
               const iconColor = CATEGORY_COLORS[item.category] || 'text-[var(--accent)]'
 

@@ -41,7 +41,7 @@ export const WALLPAPERS = [
     id: 'liquid_dark',
     name: 'Liquid Dark',
     theme: 'dark',
-    description: 'Smooth shifting deep navy, charcoal & teal gradient',
+    description: 'Smooth shifting deep navy, charcoal & dark teal gradient',
   },
   {
     id: 'morning_mist',
@@ -56,6 +56,28 @@ export const WALLPAPERS = [
     description: 'Clean notebook dot-and-line grid pattern',
   },
 ]
+
+export const ACCENT_PRESETS = [
+  { id: 'blue', name: 'Blue', dark: '#4f9eff', light: '#2563eb', soft: 'rgba(79, 158, 255, 0.14)', border: 'rgba(79, 158, 255, 0.35)' },
+  { id: 'purple', name: 'Purple', dark: '#a855f7', light: '#7c3aed', soft: 'rgba(168, 85, 247, 0.14)', border: 'rgba(168, 85, 247, 0.38)' },
+  { id: 'green', name: 'Green', dark: '#34d399', light: '#059669', soft: 'rgba(52, 211, 153, 0.14)', border: 'rgba(52, 211, 153, 0.38)' },
+  { id: 'orange', name: 'Orange', dark: '#fb923c', light: '#ea580c', soft: 'rgba(251, 146, 60, 0.14)', border: 'rgba(251, 146, 60, 0.38)' },
+  { id: 'red', name: 'Red', dark: '#f87171', light: '#dc2626', soft: 'rgba(248, 113, 113, 0.14)', border: 'rgba(248, 113, 113, 0.38)' },
+  { id: 'pink', name: 'Pink', dark: '#f472b6', light: '#db2777', soft: 'rgba(244, 114, 182, 0.14)', border: 'rgba(244, 114, 182, 0.38)' },
+]
+
+export const DEFAULT_SETTINGS = {
+  themeMode: 'system', // 'light' | 'dark' | 'system'
+  accentColor: 'blue',
+  fontSize: 'medium', // 'small' | 'medium' | 'large'
+  dockPosition: 'bottom', // 'bottom' | 'left' | 'right'
+  volume: 70,
+  windowSounds: true,
+  terminalSounds: true,
+  notificationSounds: true,
+  reducedMotion: false,
+  highContrast: false,
+}
 
 export const APP_CONFIGS = {
   terminal: {
@@ -138,6 +160,16 @@ export const APP_CONFIGS = {
     minSize: { width: 420, height: 320 },
     phaseNote: 'Desktop Appearance',
   },
+  settings: {
+    id: 'settings',
+    title: 'Settings',
+    name: 'Settings',
+    iconName: 'Settings',
+    defaultSize: { width: 740, height: 500 },
+    defaultPosition: { x: 165, y: 80 },
+    minSize: { width: 460, height: 340 },
+    phaseNote: 'System Preferences',
+  },
   readme: {
     id: 'readme',
     title: 'README.txt',
@@ -148,15 +180,26 @@ export const APP_CONFIGS = {
     minSize: { width: 380, height: 280 },
     phaseNote: 'Portfolio Guide',
   },
+  secret: {
+    id: 'secret',
+    title: 'Secret',
+    name: 'Secret',
+    iconName: 'Sparkles',
+    defaultSize: { width: 420, height: 300 },
+    defaultPosition: { x: 300, y: 150 },
+    minSize: { width: 360, height: 260 },
+    phaseNote: 'Hidden Easter Egg',
+  },
 }
 
 const STORAGE_KEYS = {
   WALLPAPER: 'afsal_os_wallpaper',
   THEME: 'afsal_os_theme',
   SOUND: 'afsal_os_sound',
-  BOOTED: 'afsal_os_booted',
+  FIRST_BOOT: 'afsal_os_first_boot_done',
   OPEN_WINDOWS: 'afsal_os_open_windows',
   PORTFOLIO_DATA: 'afsal_os_data',
+  SETTINGS: 'afsal_os_settings',
 }
 
 const safeGetStorage = (key, fallback) => {
@@ -199,22 +242,54 @@ const applyThemeToDom = (theme) => {
   }
 }
 
+const applySettingsToDom = (settings, theme) => {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+
+  // Accent color
+  const preset = ACCENT_PRESETS.find((p) => p.id === settings.accentColor) || ACCENT_PRESETS[0]
+  const accentHex = theme === 'light' ? preset.light : preset.dark
+  root.style.setProperty('--accent', accentHex)
+  root.style.setProperty('--accent-hover', accentHex)
+  root.style.setProperty('--accent-soft', preset.soft)
+  root.style.setProperty('--accent-border', preset.border)
+
+  // Font size scaling
+  const fontScale =
+    settings.fontSize === 'small' ? '14px' : settings.fontSize === 'large' ? '18px' : '16px'
+  root.style.fontSize = fontScale
+
+  // Accessibility flags
+  root.setAttribute('data-reduced-motion', settings.reducedMotion ? 'true' : 'false')
+  root.setAttribute('data-high-contrast', settings.highContrast ? 'true' : 'false')
+}
+
+const resolveSystemTheme = () => {
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  }
+  return 'dark'
+}
+
+const savedSettings = safeGetStorage(STORAGE_KEYS.SETTINGS, {})
+const initialSettings = { ...DEFAULT_SETTINGS, ...(savedSettings || {}) }
+
 const getInitialTheme = () => {
   const saved = safeGetStorage(STORAGE_KEYS.THEME, null)
   if (saved === 'light' || saved === 'dark') {
     applyThemeToDom(saved)
     return saved
   }
-  const prefersLight =
-    typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-color-scheme: light)').matches
-  const resolved = prefersLight ? 'light' : 'dark'
+  const resolved =
+    initialSettings.themeMode === 'light' || initialSettings.themeMode === 'dark'
+      ? initialSettings.themeMode
+      : resolveSystemTheme()
   applyThemeToDom(resolved)
   return resolved
 }
 
 const initialTheme = getInitialTheme()
+applySettingsToDom(initialSettings, initialTheme)
 
 const getInitialWallpaperIndex = () => {
   const saved = safeGetStorage(STORAGE_KEYS.WALLPAPER, null)
@@ -260,7 +335,7 @@ const loadInitialPortfolioData = () => {
 
 const validWallpaperIdx = getInitialWallpaperIndex()
 const savedSoundEnabled = safeGetStorage(STORAGE_KEYS.SOUND, false)
-const savedBooted = safeGetStorage(STORAGE_KEYS.BOOTED, false)
+const savedFirstBootDone = safeGetStorage(STORAGE_KEYS.FIRST_BOOT, false) === true
 const savedOpenWindows = safeGetStorage(STORAGE_KEYS.OPEN_WINDOWS, ['about'])
 
 const buildInitialWindows = () => {
@@ -269,13 +344,14 @@ const buildInitialWindows = () => {
   const openList = Array.isArray(savedOpenWindows) ? savedOpenWindows : ['about']
 
   Object.keys(APP_CONFIGS).forEach((appId) => {
-    const isOpen = openList.includes(appId)
+    const isOpen = appId !== 'secret' && openList.includes(appId)
     const zIndex = isOpen ? ++maxZ : 1
     initial[appId] = {
       ...APP_CONFIGS[appId],
       isOpen,
       isMinimized: false,
       isMaximized: false,
+      snappedSide: null,
       zIndex,
     }
   })
@@ -286,28 +362,65 @@ const buildInitialWindows = () => {
 const { windows: initialWindows, highestZIndex: initialHighestZIndex } = buildInitialWindows()
 
 const persistOpenWindows = (windows) => {
-  const openIds = Object.keys(windows).filter((id) => windows[id]?.isOpen)
+  const openIds = Object.keys(windows).filter((id) => id !== 'secret' && windows[id]?.isOpen)
   safeSetStorage(STORAGE_KEYS.OPEN_WINDOWS, openIds)
 }
 
 const useOSStore = create((set, get) => ({
-  // Boot state
-  isBooted: savedBooted === true,
+  // Boot state: always animates on load; first load shows Dark/Light theme choice
+  isBooted: false,
+  hasCompletedFirstBoot: savedFirstBootDone,
   setBooted: (val) => {
-    safeSetStorage(STORAGE_KEYS.BOOTED, Boolean(val))
-    set({ isBooted: Boolean(val) })
+    if (val) {
+      safeSetStorage(STORAGE_KEYS.FIRST_BOOT, true)
+      set({ isBooted: true, hasCompletedFirstBoot: true })
+    } else {
+      set({ isBooted: false })
+    }
   },
-  resetBootState: () => {
-    safeSetStorage(STORAGE_KEYS.BOOTED, false)
-    set({ isBooted: false })
+
+  // Settings state (persisted in afsal_os_settings)
+  settings: initialSettings,
+  updateSettings: (partial) => {
+    const nextSettings = { ...get().settings, ...partial }
+    safeSetStorage(STORAGE_KEYS.SETTINGS, nextSettings)
+
+    let nextTheme = get().theme
+    if (partial.themeMode) {
+      nextTheme =
+        partial.themeMode === 'system' ? resolveSystemTheme() : partial.themeMode
+      applyThemeToDom(nextTheme)
+      safeSetStorage(STORAGE_KEYS.THEME, nextTheme)
+    }
+
+    applySettingsToDom(nextSettings, nextTheme)
+    set({ settings: nextSettings, theme: nextTheme })
+  },
+  resetAllSettings: () => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.clear()
+      } catch {
+        // ignore
+      }
+      window.location.reload()
+    }
   },
 
   // Theme state ('dark' | 'light')
   theme: initialTheme,
-  setTheme: (nextTheme) => {
+  setTheme: (nextTheme, options = { updateMode: true }) => {
     if (nextTheme !== 'dark' && nextTheme !== 'light') return
     applyThemeToDom(nextTheme)
     safeSetStorage(STORAGE_KEYS.THEME, nextTheme)
+
+    const nextSettings = options.updateMode
+      ? { ...get().settings, themeMode: nextTheme }
+      : get().settings
+    if (options.updateMode) {
+      safeSetStorage(STORAGE_KEYS.SETTINGS, nextSettings)
+    }
+    applySettingsToDom(nextSettings, nextTheme)
 
     const { wallpaperIndex } = get()
     const currentWp = WALLPAPERS[wallpaperIndex] || WALLPAPERS[0]
@@ -320,7 +433,7 @@ const useOSStore = create((set, get) => ({
     }
     safeSetStorage(STORAGE_KEYS.WALLPAPER, nextWpIdx)
 
-    set({ theme: nextTheme, wallpaperIndex: nextWpIdx })
+    set({ theme: nextTheme, settings: nextSettings, wallpaperIndex: nextWpIdx })
   },
   toggleTheme: () => {
     const next = get().theme === 'dark' ? 'light' : 'dark'
@@ -338,6 +451,27 @@ const useOSStore = create((set, get) => ({
   logoutAdminMode: () => {
     set({ isAdminMode: false })
     get().notify('Exited Admin Mode.', 'info')
+  },
+
+  // Easter Egg States
+  isKonamiGlitch: false,
+  triggerKonamiGlitch: () => {
+    if (get().isKonamiGlitch) return
+    set({ isKonamiGlitch: true })
+    setTimeout(() => {
+      set({ isKonamiGlitch: false })
+      get().notify('You found the secret. Nice moves.', 'easter_egg')
+    }, 2000)
+  },
+
+  isDestructing: false,
+  triggerSystemDestruct: () => {
+    if (get().isDestructing) return
+    set({ isDestructing: true })
+    setTimeout(() => {
+      set({ isDestructing: false })
+      get().notify('Nice try. AFSAL OS is indestructible.', 'success')
+    }, 3000)
   },
 
   // Live Editable Portfolio Data
@@ -418,6 +552,7 @@ const useOSStore = create((set, get) => ({
 
   // Wallpaper state & cycle
   wallpaperIndex: validWallpaperIdx,
+  previousNonMatrixWallpaper: validWallpaperIdx === 2 ? 0 : validWallpaperIdx,
   setWallpaperIndex: (idx) => {
     const bounded = Math.max(0, Math.min(WALLPAPERS.length - 1, idx))
     safeSetStorage(STORAGE_KEYS.WALLPAPER, bounded)
@@ -429,6 +564,20 @@ const useOSStore = create((set, get) => ({
     safeSetStorage(STORAGE_KEYS.WALLPAPER, idx)
     set({ wallpaperIndex: idx })
     get().notify(`Wallpaper set to: ${WALLPAPERS[idx].name}`)
+  },
+  toggleMatrixWallpaper: () => {
+    const matrixIdx = WALLPAPERS.findIndex((w) => w.id === 'matrix_rain')
+    const currentIdx = get().wallpaperIndex
+    if (currentIdx === matrixIdx) {
+      const restore = get().previousNonMatrixWallpaper ?? 0
+      safeSetStorage(STORAGE_KEYS.WALLPAPER, restore)
+      set({ wallpaperIndex: restore })
+      return false
+    } else {
+      safeSetStorage(STORAGE_KEYS.WALLPAPER, matrixIdx)
+      set({ previousNonMatrixWallpaper: currentIdx, wallpaperIndex: matrixIdx })
+      return true
+    }
   },
   cycleWallpaper: () => {
     const { wallpaperIndex, notify } = get()
@@ -446,6 +595,10 @@ const useOSStore = create((set, get) => ({
       safeSetStorage(STORAGE_KEYS.SOUND, next)
       return { soundEnabled: next }
     }),
+  setSoundEnabled: (val) => {
+    safeSetStorage(STORAGE_KEYS.SOUND, Boolean(val))
+    set({ soundEnabled: Boolean(val) })
+  },
 
   // Menubar & Modals state
   isSpotlightOpen: false,
@@ -467,6 +620,10 @@ const useOSStore = create((set, get) => ({
     set((state) => ({
       notifications: [...state.notifications, newNotif],
     }))
+
+    import('../utils/sound')
+      .then((m) => m.playNotificationSound())
+      .catch(() => {})
 
     setTimeout(() => {
       get().dismissNotification(id)
@@ -519,6 +676,7 @@ const useOSStore = create((set, get) => ({
         isOpen: false,
         isMinimized: false,
         isMaximized: false,
+        snappedSide: null,
       },
     }
 
@@ -563,6 +721,7 @@ const useOSStore = create((set, get) => ({
         [appId]: {
           ...windows[appId],
           isMaximized: !windows[appId].isMaximized,
+          snappedSide: null,
         },
       },
       activeAppId: appId,
@@ -599,8 +758,44 @@ const useOSStore = create((set, get) => ({
         [appId]: {
           ...windows[appId],
           position: pos,
+          snappedSide: null,
         },
       },
+    })
+  },
+
+  updateWindowGeometry: (appId, pos, size) => {
+    const { windows } = get()
+    if (!windows[appId]) return
+
+    set({
+      windows: {
+        ...windows,
+        [appId]: {
+          ...windows[appId],
+          position: pos,
+          size,
+          isMaximized: false,
+          snappedSide: null,
+        },
+      },
+    })
+  },
+
+  snapWindow: (appId, side) => {
+    const { windows } = get()
+    if (!windows[appId]) return
+
+    set({
+      windows: {
+        ...windows,
+        [appId]: {
+          ...windows[appId],
+          isMaximized: false,
+          snappedSide: side,
+        },
+      },
+      activeAppId: appId,
     })
   },
 }))

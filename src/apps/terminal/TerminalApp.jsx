@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import useOSStore from '../../store/useOSStore'
+import useOSStore, { WALLPAPERS } from '../../store/useOSStore'
 import { playKeySound } from '../../utils/sound'
 import { verifyAdminPassword, isAdminPasswordConfigured } from '../../utils/crypto'
 
@@ -20,6 +20,7 @@ const ASCII_LOGO = [
 const KNOWN_COMMANDS = [
   'help',
   'whoami',
+  'whoami --verbose',
   'skills',
   'projects',
   'education',
@@ -27,8 +28,19 @@ const KNOWN_COMMANDS = [
   'open',
   'clear',
   'neofetch',
+  'theme',
+  'wallpaper',
+  'date',
+  'echo',
+  'history',
+  'ls',
+  'cat about.txt',
+  'uptime',
+  'matrix',
+  'hire me',
   'sudo admin',
   'sudo hire afsal',
+  'sudo rm -rf /',
   'logout',
 ]
 
@@ -41,6 +53,7 @@ const VALID_APPS = [
   'contact',
   'finder',
   'wallpapers',
+  'settings',
 ]
 
 export default function TerminalApp() {
@@ -50,6 +63,10 @@ export default function TerminalApp() {
   const activateAdminMode = useOSStore((s) => s.activateAdminMode)
   const logoutAdminMode = useOSStore((s) => s.logoutAdminMode)
   const portfolioData = useOSStore((s) => s.portfolioData)
+  const setTheme = useOSStore((s) => s.setTheme)
+  const setWallpaperIndex = useOSStore((s) => s.setWallpaperIndex)
+  const toggleMatrixWallpaper = useOSStore((s) => s.toggleMatrixWallpaper)
+  const triggerSystemDestruct = useOSStore((s) => s.triggerSystemDestruct)
 
   const aboutData = portfolioData.about
   const skillsData = portfolioData.skills
@@ -169,13 +186,40 @@ export default function TerminalApp() {
     }
 
     playKeySound()
-    setCommandHistory((prev) => [...prev, raw])
+    const nextCmdHistory = [...commandHistory, raw]
+    setCommandHistory(nextCmdHistory)
     setHistoryIndex(-1)
 
     const lower = raw.toLowerCase()
-    const parts = lower.split(' ').filter(Boolean)
-    const baseCmd = parts[0]
-    const args = parts.slice(1).join(' ')
+    const parts = raw.split(/\s+/).filter(Boolean)
+    const baseCmd = parts[0].toLowerCase()
+    const rawArgs = raw.slice(parts[0].length).trim()
+    const argsLower = rawArgs.toLowerCase()
+
+    if (lower === 'hire me') {
+      setHistory((prev) => [
+        ...prev,
+        { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+        { type: 'success', msg: "That's the spirit. Try: sudo hire afsal" },
+      ])
+      return
+    }
+
+    if (lower === 'sudo rm -rf /' || lower === 'sudo rm -rf /*') {
+      setHistory((prev) => [
+        ...prev,
+        { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+        { type: 'error', msg: '[ CRITICAL ] Initiating root filesystem purge...' },
+      ])
+      triggerSystemDestruct()
+      setTimeout(() => {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'admin_ok', msg: 'Nice try. AFSAL OS is indestructible.' },
+        ])
+      }, 3050)
+      return
+    }
 
     if (lower === 'sudo admin') {
       if (lockoutSeconds > 0) {
@@ -247,18 +291,23 @@ export default function TerminalApp() {
           {
             type: 'help',
             commands: [
-              { name: 'help', desc: 'Lists all available commands with a one-line description each.' },
-              { name: 'whoami', desc: 'Displays a short personal introduction.' },
+              { name: 'help', desc: 'Lists all available commands.' },
+              { name: 'whoami [--verbose]', desc: 'Displays personal introduction (add --verbose for full profile).' },
               { name: 'skills', desc: "Displays Afsal's technical skills organized by category." },
-              { name: 'projects', desc: 'Lists all projects with their title and a one-line description.' },
+              { name: 'projects', desc: 'Lists all projects with short descriptions.' },
               { name: 'education', desc: 'Displays academic background and qualifications.' },
               { name: 'contact', desc: 'Displays contact and profile links.' },
-              { name: 'open [appname]', desc: 'Opens the named app window (e.g., open projects).' },
-              { name: 'clear', desc: 'Clears the terminal output.' },
-              { name: 'neofetch', desc: 'Displays a styled system info panel like the real neofetch.' },
-              { name: 'sudo admin', desc: 'Authenticate to enter inline portfolio Admin Mode.' },
-              { name: 'logout', desc: 'Exit Admin Mode and return to visitor view.' },
-              { name: 'sudo hire afsal', desc: 'Direct recruiter executive authorization.' },
+              { name: 'open [appname]', desc: 'Opens an app (e.g., open settings, open wallpapers).' },
+              { name: 'theme [dark|light]', desc: 'Switches OS theme immediately.' },
+              { name: 'wallpaper [1-8]', desc: 'Applies desktop wallpaper by index (1–8).' },
+              { name: 'matrix', desc: 'Toggles the Matrix Rain wallpaper on and off.' },
+              { name: 'ls', desc: 'Lists available .app bundles.' },
+              { name: 'cat about.txt', desc: 'Prints full bio text from about data.' },
+              { name: 'date / uptime', desc: 'Shows current date/time or system uptime.' },
+              { name: 'echo [text]', desc: 'Prints the provided text back.' },
+              { name: 'history / clear', desc: 'Lists command history or clears terminal output.' },
+              { name: 'neofetch', desc: 'Displays styled system info panel.' },
+              { name: 'sudo admin / logout', desc: 'Enter or exit inline Admin Mode.' },
             ],
           },
         ])
@@ -266,15 +315,19 @@ export default function TerminalApp() {
       }
 
       case 'whoami': {
+        const isVerbose = argsLower === '--verbose' || argsLower === '-v'
         setHistory((prev) => [
           ...prev,
           { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
           {
-            type: 'whoami',
+            type: isVerbose ? 'whoami_verbose' : 'whoami',
             name: aboutData.name,
             role: aboutData.title || aboutData.role,
             location: aboutData.location,
             bio: aboutData.bio,
+            interests: aboutData.interests || [],
+            currentlyWorkingOn: aboutData.currentlyWorkingOn || [],
+            currentlyLearning: aboutData.stats?.currentlyLearning || 'Diffusion & LLM Agents',
           },
         ])
         break
@@ -329,7 +382,7 @@ export default function TerminalApp() {
       }
 
       case 'open': {
-        if (!args) {
+        if (!argsLower) {
           setHistory((prev) => [
             ...prev,
             { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
@@ -341,14 +394,13 @@ export default function TerminalApp() {
           break
         }
 
-        const appName = args.trim().toLowerCase()
-        const mappedApp = appName === 'projects' ? 'finder' : appName
-        if (VALID_APPS.includes(appName)) {
+        const mappedApp = argsLower === 'projects' ? 'finder' : argsLower
+        if (VALID_APPS.includes(argsLower)) {
           openApp(mappedApp)
           setHistory((prev) => [
             ...prev,
             { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
-            { type: 'success', msg: `Opening ${appName}...` },
+            { type: 'success', msg: `Opening ${argsLower}...` },
           ])
         } else {
           setHistory((prev) => [
@@ -356,10 +408,143 @@ export default function TerminalApp() {
             { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
             {
               type: 'error',
-              msg: `App '${appName}' not found. Valid apps: ${VALID_APPS.join(', ')}`,
+              msg: `App '${argsLower}' not found. Valid apps: ${VALID_APPS.join(', ')}`,
             },
           ])
         }
+        break
+      }
+
+      case 'theme': {
+        if (argsLower === 'dark' || argsLower === 'light') {
+          setTheme(argsLower)
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'success', msg: `Theme switched to ${argsLower} mode.` },
+          ])
+        } else {
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'error', msg: 'Usage: theme [dark|light]' },
+          ])
+        }
+        break
+      }
+
+      case 'wallpaper': {
+        const num = Number.parseInt(argsLower, 10)
+        if (!Number.isNaN(num) && num >= 1 && num <= WALLPAPERS.length) {
+          setWallpaperIndex(num - 1)
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'success', msg: `Wallpaper #${num} applied: ${WALLPAPERS[num - 1].name}` },
+          ])
+        } else {
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'error', msg: `Usage: wallpaper [1-${WALLPAPERS.length}]` },
+          ])
+        }
+        break
+      }
+
+      case 'matrix': {
+        const enabled = toggleMatrixWallpaper()
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          {
+            type: 'success',
+            msg: enabled
+              ? 'Wake up, Neo... Matrix Rain activated.'
+              : 'Matrix Rain deactivated.',
+          },
+        ])
+        break
+      }
+
+      case 'date': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          { type: 'muted', msg: new Date().toString() },
+        ])
+        break
+      }
+
+      case 'echo': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          { type: 'muted', msg: rawArgs },
+        ])
+        break
+      }
+
+      case 'history': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          { type: 'history_list', items: nextCmdHistory },
+        ])
+        break
+      }
+
+      case 'ls': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          {
+            type: 'ls',
+            files: [
+              'about.app',
+              'skills.app',
+              'projects.app',
+              'education.app',
+              'achievements.app',
+              'contact.app',
+              'terminal.app',
+              'finder.app',
+              'settings.app',
+            ],
+          },
+        ])
+        break
+      }
+
+      case 'cat': {
+        if (argsLower === 'about.txt') {
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'muted', msg: aboutData.bio },
+          ])
+        } else {
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'error', msg: `cat: ${rawArgs || '(empty)'}: No such file or directory` },
+          ])
+        }
+        break
+      }
+
+      case 'uptime': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          {
+            type: 'uptime',
+            lines: [
+              'System uptime: 847 days, 3 hours, 12 minutes',
+              'Status: Still hustling.',
+            ],
+          },
+        ])
         break
       }
 
@@ -533,7 +718,7 @@ export default function TerminalApp() {
 
           if (item.type === 'muted') {
             return (
-              <div key={idx} className="text-[var(--text-muted)] pl-1 text-xs">
+              <div key={idx} className="text-[var(--terminal-output)] pl-1 text-xs leading-relaxed">
                 {item.msg}
               </div>
             )
@@ -557,7 +742,7 @@ export default function TerminalApp() {
                 <div className="grid grid-cols-1 gap-1">
                   {item.commands.map((c, cIdx) => (
                     <div key={cIdx} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
-                      <span className="text-[var(--accent)] font-bold w-36 shrink-0">{c.name}</span>
+                      <span className="text-[var(--accent)] font-bold w-40 shrink-0">{c.name}</span>
                       <span className="text-[var(--terminal-output)]">{c.desc}</span>
                     </div>
                   ))}
@@ -573,6 +758,70 @@ export default function TerminalApp() {
                   {item.name} — <span className="text-[var(--accent)]">{item.role}</span> ({item.location})
                 </div>
                 <p className="text-[var(--terminal-output)]">{item.bio}</p>
+              </div>
+            )
+          }
+
+          if (item.type === 'whoami_verbose') {
+            return (
+              <div key={idx} className="text-[var(--terminal-output)] space-y-2.5 pl-2 max-w-2xl leading-relaxed">
+                <div className="text-[var(--terminal-text)] font-semibold">
+                  {item.name} — <span className="text-[var(--accent)]">{item.role}</span> ({item.location})
+                </div>
+                <p>{item.bio}</p>
+                <div>
+                  <span className="text-[var(--accent)] font-semibold">Current Focus: </span>
+                  <span>{item.currentlyLearning}</span>
+                </div>
+                {item.currentlyWorkingOn?.length > 0 && (
+                  <div>
+                    <span className="text-[var(--accent)] font-semibold">Active Projects: </span>
+                    <span>
+                      {item.currentlyWorkingOn.map((p) => p.name || p.title).join(' • ')}
+                    </span>
+                  </div>
+                )}
+                {item.interests?.length > 0 && (
+                  <div>
+                    <span className="text-[var(--accent)] font-semibold">Interests: </span>
+                    <span>{item.interests.join(', ')}</span>
+                  </div>
+                )}
+                <div className="text-[var(--status-success)] text-xs pt-1">
+                  ⚡ Fun fact: Fueled by clean gradients, late-night PyTorch runs, and coffee.
+                </div>
+              </div>
+            )
+          }
+
+          if (item.type === 'history_list') {
+            return (
+              <div key={idx} className="pl-2 space-y-0.5 text-xs text-[var(--terminal-output)]">
+                {item.items.map((cmd, hIdx) => (
+                  <div key={hIdx} className="flex gap-3">
+                    <span className="text-[var(--text-muted)] w-6 text-right">{hIdx + 1}</span>
+                    <span className="text-[var(--terminal-text)]">{cmd}</span>
+                  </div>
+                ))}
+              </div>
+            )
+          }
+
+          if (item.type === 'ls') {
+            return (
+              <div key={idx} className="pl-2 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-[var(--accent)] font-semibold">
+                {item.files.map((f) => (
+                  <span key={f}>{f}</span>
+                ))}
+              </div>
+            )
+          }
+
+          if (item.type === 'uptime') {
+            return (
+              <div key={idx} className="pl-2 space-y-0.5 text-xs">
+                <div className="text-[var(--terminal-text)]">{item.lines[0]}</div>
+                <div className="text-[var(--status-success)] font-semibold">{item.lines[1]}</div>
               </div>
             )
           }
