@@ -170,6 +170,16 @@ export const APP_CONFIGS = {
     minSize: { width: 460, height: 340 },
     phaseNote: 'System Preferences',
   },
+  games: {
+    id: 'games',
+    title: 'Arcade',
+    name: 'Games',
+    iconName: 'Gamepad2',
+    defaultSize: { width: 640, height: 560 },
+    defaultPosition: { x: 180, y: 65 },
+    minSize: { width: 420, height: 440 },
+    phaseNote: 'Arcade & Mini-Games',
+  },
   readme: {
     id: 'readme',
     title: 'README.txt',
