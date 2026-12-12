@@ -11,6 +11,7 @@ import {
   FolderTree,
   Image as ImageIcon,
   Settings,
+  Gamepad2,
   ExternalLink,
   XCircle,
 } from 'lucide-react'
@@ -27,6 +28,7 @@ const DOCK_APPS = [
   { id: 'contact', label: 'Contact', icon: Mail, color: 'text-teal-500' },
   { id: 'finder', label: 'Finder', icon: FolderTree, color: 'text-blue-500' },
   { id: 'wallpapers', label: 'Wallpapers', icon: ImageIcon, color: 'text-violet-500' },
+  { id: 'games', label: 'Games', icon: Gamepad2, color: 'text-rose-500' },
   { id: 'settings', label: 'Settings', icon: Settings, color: 'text-[var(--text-secondary)]' },
 ]
 

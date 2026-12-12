@@ -11,6 +11,7 @@ import {
   FileCode,
   Image as ImageIcon,
   Settings,
+  Gamepad2,
   Sparkles,
   Smartphone,
 } from 'lucide-react'
@@ -37,6 +38,7 @@ const AchievementsApp = lazy(() => import('./apps/achievements/AchievementsApp')
 const ContactApp = lazy(() => import('./apps/contact/ContactApp'))
 const WallpapersApp = lazy(() => import('./apps/wallpapers/WallpapersApp'))
 const SettingsApp = lazy(() => import('./apps/settings/SettingsApp'))
+const GamesApp = lazy(() => import('./apps/games/GamesApp'))
 const ReadmeViewer = lazy(() => import('./components/ReadmeViewer'))
 const SecretApp = lazy(() => import('./components/SecretApp'))
 
@@ -199,6 +201,12 @@ export default function App() {
               <Window id="settings" title="Settings" icon={Settings}>
                 <Suspense fallback={<WindowLoader />}>
                   <SettingsApp />
+                </Suspense>
+              </Window>
+
+              <Window id="games" title="Arcade" icon={Gamepad2}>
+                <Suspense fallback={<WindowLoader />}>
+                  <GamesApp />
                 </Suspense>
               </Window>
 

@@ -54,6 +54,7 @@ const VALID_APPS = [
   'finder',
   'wallpapers',
   'settings',
+  'games',
 ]
 
 export default function TerminalApp() {
