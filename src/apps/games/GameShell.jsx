@@ -6,6 +6,8 @@ export default function GameShell({
   title,
   score,
   bestScore,
+  scoreLabel = 'SCORE',
+  bestLabel = null,
   onRestart,
   onBack,
   isGameOver = false,
@@ -37,12 +39,13 @@ export default function GameShell({
         {/* Scores + Restart */}
         <div className="flex items-center gap-2 shrink-0">
           <div className="px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border)] text-[11px] font-mono flex items-center gap-1.5">
-            <span className="text-[var(--text-muted)]">SCORE</span>
+            <span className="text-[var(--text-muted)]">{scoreLabel}</span>
             <span className="font-bold text-[var(--text-primary)]">{score}</span>
           </div>
 
           <div className="px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[11px] font-mono flex items-center gap-1.5">
             <Trophy className="w-3 h-3 text-[var(--accent)]" />
+            {bestLabel && <span className="text-[var(--accent)] opacity-80">{bestLabel}</span>}
             <span className="font-bold text-[var(--accent)]">{bestScore}</span>
           </div>
 
@@ -63,7 +66,7 @@ export default function GameShell({
       <div className="flex-1 relative overflow-y-auto flex items-center justify-center p-4">
         {children}
 
-        {/* Paused Overlay (when window loses focus or is minimized) */}
+        {/* Paused Overlay */}
         <AnimatePresence>
           {isPaused && !isGameOver && !extraOverlay && (
             <motion.div
@@ -88,7 +91,7 @@ export default function GameShell({
           )}
         </AnimatePresence>
 
-        {/* Custom Extra Overlay (e.g., 2048 "You win!" with Keep Going) */}
+        {/* Custom Extra Overlay */}
         <AnimatePresence>
           {extraOverlay}
         </AnimatePresence>
@@ -115,7 +118,7 @@ export default function GameShell({
 
                 <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                   <div className="p-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border)]">
-                    <div className="text-[10px] text-[var(--text-muted)]">Final Score</div>
+                    <div className="text-[10px] text-[var(--text-muted)]">Final {scoreLabel}</div>
                     <div className="text-base font-bold text-[var(--text-primary)] mt-0.5">
                       {score}
                     </div>
