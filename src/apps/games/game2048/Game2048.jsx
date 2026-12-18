@@ -4,7 +4,12 @@ import { Trophy, Play, RotateCcw } from 'lucide-react'
 import GameShell from '../GameShell'
 import { getBestScore, saveBestScore } from '../scores'
 import useOSStore from '../../../store/useOSStore'
-import { playClickSound } from '../../../utils/sound'
+import {
+  playClickSound,
+  playGameMoveSound,
+  playGameScoreSound,
+  playGameOverSound,
+} from '../../../utils/sound'
 
 let nextTileId = 1
 const makeTileId = () => `tile-${nextTileId++}`
@@ -152,6 +157,7 @@ function getTileStyle(value) {
 export default function Game2048({ onBack }) {
   const activeAppId = useOSStore((s) => s.activeAppId)
   const isMinimized = useOSStore((s) => s.windows.games?.isMinimized)
+  const notify = useOSStore((s) => s.notify)
   const isPaused = activeAppId !== 'games' || Boolean(isMinimized)
 
   const [grid, setGrid] = useState(() => createInitialState())
@@ -162,10 +168,12 @@ export default function Game2048({ onBack }) {
   const [showWinOverlay, setShowWinOverlay] = useState(false)
 
   const touchStartRef = useRef(null)
+  const notifiedRecordRef = useRef(false)
 
   const resetGame = useCallback(() => {
     setGrid(createInitialState())
     setScore(0)
+    notifiedRecordRef.current = false
     setIsGameOver(false)
     setHasWon(false)
     setShowWinOverlay(false)
@@ -179,13 +187,21 @@ export default function Game2048({ onBack }) {
         const { nextGrid, points, changed } = moveGrid(prevGrid, direction)
         if (!changed) return prevGrid
 
-        playClickSound()
+        if (points > 0) {
+          playGameScoreSound()
+        } else {
+          playGameMoveSound()
+        }
         const withSpawn = addRandomTile(nextGrid)
 
         setScore((prevScore) => {
           const nextScore = prevScore + points
-          const updatedBest = saveBestScore('2048', nextScore)
-          setBestScore(updatedBest)
+          const { best, isNewRecord, hadPrevious } = saveBestScore('2048', nextScore)
+          setBestScore(best)
+          if (isNewRecord && hadPrevious && !notifiedRecordRef.current) {
+            notifiedRecordRef.current = true
+            notify('New high score in 2048!', 'success')
+          }
           return nextScore
         })
 
@@ -195,19 +211,21 @@ export default function Game2048({ onBack }) {
             row.some((cell) => cell && cell.value >= 2048)
           )
           if (reached2048) {
+            playGameScoreSound()
             setHasWon(true)
             setShowWinOverlay(true)
           }
         }
 
         if (!hasMovesAvailable(withSpawn)) {
+          playGameOverSound()
           setIsGameOver(true)
         }
 
         return withSpawn
       })
     },
-    [isPaused, isGameOver, showWinOverlay, hasWon]
+    [isPaused, isGameOver, showWinOverlay, hasWon, notify]
   )
 
   // Keyboard controls (only when window is focused & active)

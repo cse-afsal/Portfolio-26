@@ -4,7 +4,12 @@ import { Bomb, Flag, Trophy, RotateCcw, Clock } from 'lucide-react'
 import GameShell from '../GameShell'
 import { getLowestScore, saveLowestScore } from '../scores'
 import useOSStore from '../../../store/useOSStore'
-import { playClickSound } from '../../../utils/sound'
+import {
+  playClickSound,
+  playGameMoveSound,
+  playGameScoreSound,
+  playGameOverSound,
+} from '../../../utils/sound'
 
 const DIFFICULTIES = {
   easy: { id: 'easy', label: 'Easy', rows: 9, cols: 9, mines: 10 },
@@ -125,6 +130,7 @@ function floodReveal(board, rows, cols, startR, startC) {
 export default function MinesweeperGame({ onBack }) {
   const activeAppId = useOSStore((s) => s.activeAppId)
   const isMinimized = useOSStore((s) => s.windows.games?.isMinimized)
+  const notify = useOSStore((s) => s.notify)
   const isPaused = activeAppId !== 'games' || Boolean(isMinimized)
 
   const [difficultyId, setDifficultyId] = useState('easy')
@@ -186,7 +192,7 @@ export default function MinesweeperGame({ onBack }) {
     const target = board[r][c]
     if (target.isRevealed || target.isFlagged) return
 
-    playClickSound()
+    playGameMoveSound()
     let workingBoard = board
 
     if (!hasStarted) {
@@ -195,7 +201,7 @@ export default function MinesweeperGame({ onBack }) {
     }
 
     if (workingBoard[r][c].isMine) {
-      // Reveal all mines on loss
+      playGameOverSound()
       const lostBoard = workingBoard.map((row) =>
         row.map((cell) => (cell.isMine ? { ...cell, isRevealed: true } : cell))
       )
@@ -208,10 +214,14 @@ export default function MinesweeperGame({ onBack }) {
     setBoard(revealedBoard)
 
     if (checkWin(revealedBoard)) {
+      playGameScoreSound()
       setHasWon(true)
       const finalTime = Math.max(1, elapsedSeconds)
-      const updatedBest = saveLowestScore(`minesweeper_${difficultyId}`, finalTime)
-      setBestTime(updatedBest)
+      const { best, isNewRecord } = saveLowestScore(`minesweeper_${difficultyId}`, finalTime)
+      setBestTime(best)
+      if (isNewRecord) {
+        notify(`New high score in Minesweeper (${config.label})!`, 'success')
+      }
     }
   }
 

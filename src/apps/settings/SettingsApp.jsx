@@ -11,13 +11,17 @@ import {
   RotateCcw,
   Check,
   Terminal,
+  Gamepad2,
+  Trash2,
 } from 'lucide-react'
 import useOSStore, { ACCENT_PRESETS } from '../../store/useOSStore'
 import { playClickSound } from '../../utils/sound'
+import { clearAllGameData } from '../games/scores'
 
 const PANELS = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'sound', label: 'Sound', icon: Volume2 },
+  { id: 'games', label: 'Games', icon: Gamepad2 },
   { id: 'accessibility', label: 'Accessibility', icon: Eye },
   { id: 'about', label: 'About', icon: Info },
 ]
@@ -318,6 +322,59 @@ export default function SettingsApp() {
                   checked={settings.notificationSounds}
                   onChange={(val) => updateSettings({ notificationSounds: val })}
                 />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activePanel === 'games' && (
+          <div className="space-y-6 max-w-xl">
+            <div>
+              <h2 className="text-lg font-bold text-[var(--text-primary)]">Games &amp; Arcade</h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Configure Arcade audio effects and manage saved high scores.
+              </p>
+            </div>
+
+            <div className="bg-[var(--bg-surface)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">
+                    Game Sound Effects
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Play subtle move, score, and game-over Web Audio tones (requires Master Audio on)
+                  </div>
+                </div>
+                <ToggleSwitch
+                  label="Game Sound Effects"
+                  checked={settings.gameSounds !== false}
+                  onChange={(val) => updateSettings({ gameSounds: val })}
+                />
+              </div>
+
+              <div className="h-px bg-[var(--border)]" />
+
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">
+                    Clear All Game Data
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    Removes all saved high scores, Tic-Tac-Toe tallies, and recent game history
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    playClickSound()
+                    clearAllGameData()
+                    notify('All game scores and history cleared.', 'info')
+                  }}
+                  className="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-[var(--status-danger)] text-xs font-mono font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear all game data</span>
+                </button>
               </div>
             </div>
           </div>

@@ -5,6 +5,7 @@ import defaultProjects from '../data/projects.json'
 import defaultEducation from '../data/education.json'
 import defaultAchievements from '../data/achievements.json'
 import defaultContact from '../data/contact.json'
+import { recordRecentGame, markGamePlayed } from '../apps/games/scores'
 
 export const WALLPAPERS = [
   {
@@ -75,6 +76,7 @@ export const DEFAULT_SETTINGS = {
   windowSounds: true,
   terminalSounds: true,
   notificationSounds: true,
+  gameSounds: true,
   reducedMotion: false,
   highContrast: false,
 }
@@ -624,9 +626,9 @@ const useOSStore = create((set, get) => ({
 
   // System Notifications
   notifications: [],
-  notify: (message, type = 'info') => {
+  notify: (message, type = 'info', action = null) => {
     const id = Date.now() + Math.random().toString(36).substring(2, 6)
-    const newNotif = { id, message, type }
+    const newNotif = { id, message, type, action }
     set((state) => ({
       notifications: [...state.notifications, newNotif],
     }))
@@ -637,12 +639,41 @@ const useOSStore = create((set, get) => ({
 
     setTimeout(() => {
       get().dismissNotification(id)
-    }, 3200)
+    }, action ? 6000 : 3200)
   },
   dismissNotification: (id) => {
     set((state) => ({
       notifications: state.notifications.filter((n) => n.id !== id),
     }))
+  },
+
+  // Arcade direct game launcher state
+  activeGameId: null,
+  setActiveGameId: (gameId) => set({ activeGameId: gameId }),
+  launchGame: (gameId) => {
+    const names = {
+      snake: 'Snake',
+      2048: '2048',
+      minesweeper: 'Minesweeper',
+      memory: 'Memory Match',
+      tictactoe: 'Tic-Tac-Toe vs AI',
+    }
+    const label = names[gameId]
+    if (label) {
+      recordRecentGame(gameId)
+      const { isFirstTime, reachedThreeGames } = markGamePlayed(gameId)
+      if (isFirstTime) {
+        get().notify(`Achievement unlocked: First game of ${label}`, 'easter_egg')
+      }
+      if (reachedThreeGames) {
+        get().notify("You've played 3 games. Now go hire Afsal.", 'easter_egg', {
+          label: 'Open Contact',
+          appId: 'contact',
+        })
+      }
+    }
+    set({ activeGameId: gameId || null })
+    get().openApp('games')
   },
 
   // Window Actions

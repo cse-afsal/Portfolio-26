@@ -4,7 +4,12 @@ import { RotateCcw, Cpu, User } from 'lucide-react'
 import GameShell from '../GameShell'
 import { getTicTacToeTally, saveTicTacToeTally } from '../scores'
 import useOSStore from '../../../store/useOSStore'
-import { playClickSound } from '../../../utils/sound'
+import {
+  playClickSound,
+  playGameMoveSound,
+  playGameScoreSound,
+  playGameOverSound,
+} from '../../../utils/sound'
 
 const WIN_LINES = [
   { cells: [0, 1, 2], x1: 10, y1: 50, x2: 290, y2: 50 },
@@ -122,6 +127,11 @@ export default function TicTacToeGame({ onBack }) {
   const [tally, setTally] = useState(() => getTicTacToeTally())
 
   const recordOutcome = useCallback((result) => {
+    if (result.winner === 'X') {
+      playGameScoreSound()
+    } else if (result.winner === 'O') {
+      playGameOverSound()
+    }
     setOutcome(result)
     setTally((prev) => {
       const next = {
@@ -170,7 +180,7 @@ export default function TicTacToeGame({ onBack }) {
   const handleCellClick = (idx) => {
     if (isPaused || outcome || isAITurn || board[idx]) return
 
-    playClickSound()
+    playGameMoveSound()
     const nextBoard = [...board]
     nextBoard[idx] = 'X'
     setBoard(nextBoard)

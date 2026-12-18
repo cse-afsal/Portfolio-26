@@ -13,6 +13,11 @@ import {
   Image as ImageIcon,
   Settings,
   Gamepad2,
+  Sparkles,
+  Grid3X3,
+  Bomb,
+  Brain,
+  Hash,
   ArrowRight,
   Command,
 } from 'lucide-react'
@@ -28,13 +33,19 @@ const SEARCH_APPS = [
   { id: 'achievements', name: 'Achievements', desc: 'Competitive hackathon awards & distinctions', icon: Award, color: 'text-yellow-500' },
   { id: 'contact', name: 'Mail — Contact', desc: 'Direct message dispatcher & verification links', icon: Mail, color: 'text-teal-500' },
   { id: 'wallpapers', name: 'Wallpapers', desc: 'Animated dark & light desktop wallpapers', icon: ImageIcon, color: 'text-violet-500' },
-  { id: 'games', name: 'Games — Arcade', desc: 'Play Snake & 2048 inside AFSAL OS', icon: Gamepad2, color: 'text-rose-500' },
+  { id: 'games', name: 'Games — Arcade', desc: 'Play Snake, 2048, Minesweeper, Memory & Tic-Tac-Toe', icon: Gamepad2, color: 'text-rose-500' },
+  { id: 'game-snake', gameId: 'snake', name: 'Play Snake', desc: 'Arcade game • Grid snake with speed scaling', icon: Sparkles, color: 'text-emerald-500' },
+  { id: 'game-2048', gameId: '2048', name: 'Play 2048', desc: 'Arcade game • Slide and merge tiles to 2048', icon: Grid3X3, color: 'text-[var(--accent)]' },
+  { id: 'game-minesweeper', gameId: 'minesweeper', name: 'Play Minesweeper', desc: 'Arcade game • Easy, Medium & Hard minefields', icon: Bomb, color: 'text-rose-500' },
+  { id: 'game-memory', gameId: 'memory', name: 'Play Memory Match', desc: 'Arcade game • AI/ML Edition 4×4 card pairs', icon: Brain, color: 'text-violet-500' },
+  { id: 'game-tictactoe', gameId: 'tictactoe', name: 'Play Tic-Tac-Toe vs AI', desc: 'Arcade game • Minimax AI opponent', icon: Hash, color: 'text-amber-500' },
   { id: 'settings', name: 'Settings', desc: 'System preferences, accent colors & accessibility', icon: Settings, color: 'text-[var(--text-secondary)]' },
   { id: 'readme', name: 'README.txt', desc: 'How to use and navigate AFSAL OS portfolio', icon: FileCode, color: 'text-rose-500' },
 ]
 
 function SpotlightModal({ onClose }) {
   const openApp = useOSStore((s) => s.openApp)
+  const launchGame = useOSStore((s) => s.launchGame)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef(null)
@@ -49,10 +60,14 @@ function SpotlightModal({ onClose }) {
       app.desc.toLowerCase().includes(query.toLowerCase())
   )
 
-  const handleLaunch = (appId) => {
+  const handleLaunch = (item) => {
     playClickSound()
     playWindowOpenSound()
-    openApp(appId)
+    if (item.gameId) {
+      launchGame(item.gameId)
+    } else {
+      openApp(item.id)
+    }
     onClose()
   }
 
@@ -69,7 +84,7 @@ function SpotlightModal({ onClose }) {
       e.preventDefault()
       if (filteredApps.length > 0) {
         const target = filteredApps[selectedIndex] || filteredApps[0]
-        handleLaunch(target.id)
+        handleLaunch(target)
       }
     } else if (e.key === 'Escape') {
       e.preventDefault()
@@ -125,7 +140,7 @@ function SpotlightModal({ onClose }) {
               return (
                 <div
                   key={app.id}
-                  onClick={() => handleLaunch(app.id)}
+                  onClick={() => handleLaunch(app)}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`px-3 py-2.5 rounded-xl flex items-center justify-between transition-all cursor-pointer group ${
                     isSelected

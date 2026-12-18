@@ -24,6 +24,28 @@
 - **Mobile Responsive Fallback:** Clean, high-contrast mobile portfolio layout on screens `< 768px` with an instant toggle button to switch into the Desktop OS mode.
 - **Real PDF Resume Download:** Wired to both the desktop shortcut `Resume.pdf` and the About Me profile card.
 - **Browser Admin Mode (`sudo admin`):** Terminal-authenticated inline CMS mode enabling live in-place editing, image/PDF uploads, and `localStorage` persistence.
+- **Built-in Arcade (`Games`):** 5 playable mini-games (**Snake**, **2048**, **Minesweeper**, **Memory Match AI/ML**, **Tic-Tac-Toe vs AI**) with persistent `localStorage` high scores, achievement notifications, and procedural Web Audio sound effects.
+
+---
+
+## 🎮 Games & Arcade
+
+AFSAL OS includes an interactive **Arcade** application accessible from the Dock, Spotlight Search (`Cmd/Ctrl + K`), or the Terminal:
+
+- **Snake:** `20×20` Canvas board with progressive speed scaling, Arrow/WASD controls, and on-screen mobile D-pad.
+- **2048:** `4×4` tile-merging puzzle with Framer Motion animations, touch swipe support, and a "Keep Going" mode at 2048.
+- **Minesweeper:** Easy (`9×9`), Medium (`16×16`), and Hard (`16×30`) difficulties with first-click safety, flood-fill reveals, and long-press touch flagging.
+- **Memory Match (AI/ML Edition):** `4×4` 3D card-flip game featuring 8 Deep Learning & Data Science pairs.
+- **Tic-Tac-Toe vs AI:** Easy, Medium, and unbeatable Minimax AI modes with animated winning lines and persistent Win-Loss-Draw tallies.
+
+### Terminal Game Commands
+```bash
+games             # List all available Arcade games
+play snake        # Launch Snake directly (snake | 2048 | minesweeper | memory | tictactoe)
+highscores        # Print best scores for every game
+```
+
+All high scores and game preferences (including **Settings > Games > Game Sound Effects** and **Clear all game data**) are stored locally in `localStorage`.
 
 ---
 
