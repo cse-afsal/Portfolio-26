@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import useOSStore, { WALLPAPERS } from '../../store/useOSStore'
 import { playKeySound } from '../../utils/sound'
 import { verifyAdminPassword, isAdminPasswordConfigured } from '../../utils/crypto'
+import { getAllHighScoresSummary } from '../games/scores'
 
 const ASCII_LOGO = [
   '    /\\          ',
@@ -37,6 +38,9 @@ const KNOWN_COMMANDS = [
   'cat about.txt',
   'uptime',
   'matrix',
+  'games',
+  'play',
+  'highscores',
   'hire me',
   'sudo admin',
   'sudo hire afsal',
@@ -57,6 +61,14 @@ const VALID_APPS = [
   'games',
 ]
 
+const VALID_GAMES = [
+  { id: 'snake', name: 'Snake', desc: 'Classic grid-based snake with speed scaling.' },
+  { id: '2048', name: '2048', desc: 'Slide and merge tiles on a 4x4 grid to reach 2048.' },
+  { id: 'minesweeper', name: 'Minesweeper', desc: 'Easy/Medium/Hard minefield with flood fill.' },
+  { id: 'memory', name: 'Memory Match', desc: 'AI/ML Edition 4x4 card pair matching game.' },
+  { id: 'tictactoe', name: 'Tic-Tac-Toe vs AI', desc: 'Easy, Medium, or unbeatable Minimax AI.' },
+]
+
 export default function TerminalApp() {
   const openApp = useOSStore((s) => s.openApp)
   const activeAppId = useOSStore((s) => s.activeAppId)
@@ -68,6 +80,7 @@ export default function TerminalApp() {
   const setWallpaperIndex = useOSStore((s) => s.setWallpaperIndex)
   const toggleMatrixWallpaper = useOSStore((s) => s.toggleMatrixWallpaper)
   const triggerSystemDestruct = useOSStore((s) => s.triggerSystemDestruct)
+  const launchGame = useOSStore((s) => s.launchGame)
 
   const aboutData = portfolioData.about
   const skillsData = portfolioData.skills
@@ -302,6 +315,8 @@ export default function TerminalApp() {
               { name: 'theme [dark|light]', desc: 'Switches OS theme immediately.' },
               { name: 'wallpaper [1-8]', desc: 'Applies desktop wallpaper by index (1–8).' },
               { name: 'matrix', desc: 'Toggles the Matrix Rain wallpaper on and off.' },
+              { name: 'games / highscores', desc: 'Lists Arcade games or prints best high scores table.' },
+              { name: 'play [game]', desc: 'Launches a game directly (snake, 2048, minesweeper, memory, tictactoe).' },
               { name: 'ls', desc: 'Lists available .app bundles.' },
               { name: 'cat about.txt', desc: 'Prints full bio text from about data.' },
               { name: 'date / uptime', desc: 'Shows current date/time or system uptime.' },
@@ -511,8 +526,50 @@ export default function TerminalApp() {
               'terminal.app',
               'finder.app',
               'settings.app',
+              'games.app',
             ],
           },
+        ])
+        break
+      }
+
+      case 'games': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          { type: 'games_list', games: VALID_GAMES },
+        ])
+        break
+      }
+
+      case 'play': {
+        const gameTarget = argsLower.trim()
+        const validIds = VALID_GAMES.map((g) => g.id)
+        if (!gameTarget || !validIds.includes(gameTarget)) {
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            {
+              type: 'error',
+              msg: `Usage: play [${validIds.join('|')}]`,
+            },
+          ])
+        } else {
+          launchGame(gameTarget)
+          setHistory((prev) => [
+            ...prev,
+            { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+            { type: 'success', msg: `Launching ${gameTarget} in Arcade...` },
+          ])
+        }
+        break
+      }
+
+      case 'highscores': {
+        setHistory((prev) => [
+          ...prev,
+          { type: 'cmd', cmd: raw, isAdmin: isAdminMode },
+          { type: 'highscores_table', rows: getAllHighScoresSummary() },
         ])
         break
       }
@@ -644,6 +701,15 @@ export default function TerminalApp() {
         const match = VALID_APPS.find((app) => app.startsWith(appPrefix))
         if (match) {
           setInputVal(`open ${match}`)
+        }
+        return
+      }
+
+      if (trimmed.startsWith('play ')) {
+        const gamePrefix = trimmed.slice(5).toLowerCase()
+        const match = VALID_GAMES.find((g) => g.id.startsWith(gamePrefix))
+        if (match) {
+          setInputVal(`play ${match.id}`)
         }
         return
       }
@@ -814,6 +880,42 @@ export default function TerminalApp() {
                 {item.files.map((f) => (
                   <span key={f}>{f}</span>
                 ))}
+              </div>
+            )
+          }
+
+          if (item.type === 'games_list') {
+            return (
+              <div key={idx} className="pl-2 space-y-1.5 text-xs">
+                <div className="text-[var(--terminal-text)] font-semibold">Available Arcade Games:</div>
+                {item.games.map((g) => (
+                  <div key={g.id} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+                    <span className="text-[var(--accent)] font-bold w-32 shrink-0">{g.id}</span>
+                    <span className="text-[var(--terminal-output)]">{g.desc}</span>
+                  </div>
+                ))}
+                <div className="text-[var(--accent)] pt-1">
+                  Run <span className="font-bold">play [game]</span> to launch directly.
+                </div>
+              </div>
+            )
+          }
+
+          if (item.type === 'highscores_table') {
+            return (
+              <div key={idx} className="pl-2 space-y-1.5 text-xs max-w-lg">
+                <div className="text-[var(--terminal-text)] font-semibold">Arcade High Scores:</div>
+                <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] overflow-hidden">
+                  {item.rows.map((r) => (
+                    <div
+                      key={r.id}
+                      className="flex items-center justify-between px-3 py-1.5 border-b last:border-b-0 border-[var(--border)]"
+                    >
+                      <span className="text-[var(--terminal-text)] font-medium">{r.game}</span>
+                      <span className="text-[var(--accent)] font-bold">{r.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )
           }

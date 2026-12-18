@@ -1,12 +1,14 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Bell, Sparkles, CheckCircle2, X } from 'lucide-react'
+import { Bell, Sparkles, CheckCircle2, X, ArrowRight } from 'lucide-react'
 import useOSStore from '../store/useOSStore'
+import { playClickSound } from '../utils/sound'
 
 export default function Notifications() {
   const notifications = useOSStore((s) => s.notifications)
   const dismissNotification = useOSStore((s) => s.dismissNotification)
   const notify = useOSStore((s) => s.notify)
+  const openApp = useOSStore((s) => s.openApp)
   const isBooted = useOSStore((s) => s.isBooted)
 
   useEffect(() => {
@@ -59,13 +61,34 @@ export default function Notifications() {
                 )}
               </div>
 
-              <div className="flex-1 min-w-0 pr-1">
-                <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-wider mb-0.5">
-                  {isEasterEgg ? 'Terminal Tip' : 'System Notification'}
+              <div className="flex-1 min-w-0 pr-1 space-y-2">
+                <div>
+                  <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-wider mb-0.5">
+                    {isEasterEgg ? 'Achievement / Tip' : 'System Notification'}
+                  </div>
+                  <div className="text-xs text-[var(--text-primary)] leading-relaxed font-sans font-medium">
+                    {notif.message}
+                  </div>
                 </div>
-                <div className="text-xs text-[var(--text-primary)] leading-relaxed font-sans font-medium">
-                  {notif.message}
-                </div>
+
+                {notif.action && (
+                  <button
+                    onClick={() => {
+                      playClickSound()
+                      if (notif.action.appId) {
+                        openApp(notif.action.appId)
+                      }
+                      if (typeof notif.action.onClick === 'function') {
+                        notif.action.onClick()
+                      }
+                      dismissNotification(notif.id)
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-contrast)] text-[11px] font-mono font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <span>{notif.action.label}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
               </div>
 
               <button

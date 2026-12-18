@@ -16,7 +16,11 @@ import {
 import GameShell from '../GameShell'
 import { getLowestScore, saveLowestScore } from '../scores'
 import useOSStore from '../../../store/useOSStore'
-import { playClickSound } from '../../../utils/sound'
+import {
+  playClickSound,
+  playGameMoveSound,
+  playGameScoreSound,
+} from '../../../utils/sound'
 
 const CARD_PAIRS = [
   { key: 'cnn', label: 'CNN', icon: Brain, color: 'text-[var(--accent)]' },
@@ -45,6 +49,7 @@ function createShuffledDeck() {
 export default function MemoryMatchGame({ onBack }) {
   const activeAppId = useOSStore((s) => s.activeAppId)
   const isMinimized = useOSStore((s) => s.windows.games?.isMinimized)
+  const notify = useOSStore((s) => s.notify)
   const isPaused = activeAppId !== 'games' || Boolean(isMinimized)
 
   const [cards, setCards] = useState(() => createShuffledDeck())
@@ -90,7 +95,7 @@ export default function MemoryMatchGame({ onBack }) {
     if (isPaused || isLocked || hasWon) return
     if (flippedIndices.includes(idx) || cards[idx].isMatched) return
 
-    playClickSound()
+    playGameMoveSound()
     if (!hasStarted) setHasStarted(true)
 
     const nextFlipped = [...flippedIndices, idx]
@@ -102,6 +107,7 @@ export default function MemoryMatchGame({ onBack }) {
       const [firstIdx, secondIdx] = nextFlipped
 
       if (cards[firstIdx].key === cards[secondIdx].key) {
+        playGameScoreSound()
         const nextCards = cards.map((card, i) =>
           i === firstIdx || i === secondIdx ? { ...card, isMatched: true } : card
         )
@@ -110,8 +116,11 @@ export default function MemoryMatchGame({ onBack }) {
 
         if (nextCards.every((c) => c.isMatched)) {
           setHasWon(true)
-          const updatedBest = saveLowestScore('memory', nextMoves)
-          setBestMoves(updatedBest)
+          const { best, isNewRecord } = saveLowestScore('memory', nextMoves)
+          setBestMoves(best)
+          if (isNewRecord) {
+            notify('New high score in Memory Match!', 'success')
+          }
         }
       } else {
         setIsLocked(true)

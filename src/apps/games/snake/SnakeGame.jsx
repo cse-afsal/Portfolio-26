@@ -3,7 +3,11 @@ import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import GameShell from '../GameShell'
 import { getBestScore, saveBestScore } from '../scores'
 import useOSStore from '../../../store/useOSStore'
-import { playClickSound } from '../../../utils/sound'
+import {
+  playGameMoveSound,
+  playGameScoreSound,
+  playGameOverSound,
+} from '../../../utils/sound'
 
 const GRID_SIZE = 20
 const CANVAS_PX = 360
@@ -31,16 +35,19 @@ function spawnFood(snake) {
 
 export default function SnakeGame({ onBack }) {
   const activeAppId = useOSStore((s) => s.activeAppId)
+  const isOpen = useOSStore((s) => s.windows.games?.isOpen)
   const isMinimized = useOSStore((s) => s.windows.games?.isMinimized)
+  const notify = useOSStore((s) => s.notify)
   const theme = useOSStore((s) => s.theme)
   const accentColor = useOSStore((s) => s.settings.accentColor)
 
-  const isPaused = activeAppId !== 'games' || Boolean(isMinimized)
+  const isPaused = !isOpen || activeAppId !== 'games' || Boolean(isMinimized)
 
   const [score, setScore] = useState(0)
   const [bestScore, setBestScore] = useState(() => getBestScore('snake'))
   const [isGameOver, setIsGameOver] = useState(false)
   const [foodEaten, setFoodEaten] = useState(0)
+  const notifiedRecordRef = useRef(false)
 
   const canvasRef = useRef(null)
   const snakeRef = useRef([...INITIAL_SNAKE])
@@ -122,6 +129,7 @@ export default function SnakeGame({ onBack }) {
     nextDirRef.current = { ...INITIAL_DIR }
     foodRef.current = spawnFood(snakeRef.current)
     scoreRef.current = 0
+    notifiedRecordRef.current = false
     setScore(0)
     setFoodEaten(0)
     setIsGameOver(false)
@@ -131,6 +139,9 @@ export default function SnakeGame({ onBack }) {
   const queueDirection = useCallback((dx, dy) => {
     const cur = dirRef.current
     if (cur.x + dx === 0 && cur.y + dy === 0) return
+    if (nextDirRef.current.x !== dx || nextDirRef.current.y !== dy) {
+      playGameMoveSound()
+    }
     nextDirRef.current = { x: dx, y: dy }
   }, [])
 
@@ -177,6 +188,7 @@ export default function SnakeGame({ onBack }) {
         nextHead.y < 0 ||
         nextHead.y >= GRID_SIZE
       ) {
+        playGameOverSound()
         setIsGameOver(true)
         return
       }
@@ -189,6 +201,7 @@ export default function SnakeGame({ onBack }) {
       // Self collision (tail moves away unless eating)
       const bodyToCheck = eating ? snake : snake.slice(0, -1)
       if (bodyToCheck.some((seg) => seg.x === nextHead.x && seg.y === nextHead.y)) {
+        playGameOverSound()
         setIsGameOver(true)
         return
       }
@@ -197,13 +210,17 @@ export default function SnakeGame({ onBack }) {
       snakeRef.current = nextSnake
 
       if (eating) {
-        playClickSound()
+        playGameScoreSound()
         const nextScore = scoreRef.current + 10
         scoreRef.current = nextScore
         setScore(nextScore)
         setFoodEaten((c) => c + 1)
-        const updatedBest = saveBestScore('snake', nextScore)
-        setBestScore(updatedBest)
+        const { best, isNewRecord, hadPrevious } = saveBestScore('snake', nextScore)
+        setBestScore(best)
+        if (isNewRecord && hadPrevious && !notifiedRecordRef.current) {
+          notifiedRecordRef.current = true
+          notify('New high score in Snake!', 'success')
+        }
         foodRef.current = spawnFood(nextSnake)
       }
 
@@ -211,7 +228,7 @@ export default function SnakeGame({ onBack }) {
     }, tickMs)
 
     return () => clearInterval(timer)
-  }, [isPaused, isGameOver, foodEaten, drawBoard])
+  }, [isPaused, isGameOver, foodEaten, drawBoard, notify])
 
   return (
     <GameShell

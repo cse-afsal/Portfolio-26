@@ -23,6 +23,11 @@ function getMasterGainMultiplier() {
   return Math.max(0, Math.min(1, vol / 100))
 }
 
+function isGameAudioEnabled() {
+  const { settings } = useOSStore.getState()
+  return settings?.gameSounds !== false && getMasterGainMultiplier() > 0
+}
+
 // Gentle soft OS click
 export function playClickSound() {
   const mult = getMasterGainMultiplier()
@@ -166,6 +171,90 @@ export function playNotificationSound() {
 
     osc.start()
     osc.stop(ctx.currentTime + 0.14)
+  } catch {
+    // ignore
+  }
+}
+
+// Game Sound 1: Soft blip for moves
+export function playGameMoveSound() {
+  if (!isGameAudioEnabled()) return
+  const mult = getMasterGainMultiplier()
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  try {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(520, ctx.currentTime)
+    osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.025)
+
+    gain.gain.setValueAtTime(0.022 * mult, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.025)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    osc.start()
+    osc.stop(ctx.currentTime + 0.025)
+  } catch {
+    // ignore
+  }
+}
+
+// Game Sound 2: Pleasant chime for scoring / matching / winning
+export function playGameScoreSound() {
+  if (!isGameAudioEnabled()) return
+  const mult = getMasterGainMultiplier()
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  try {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(660, ctx.currentTime)
+    osc.frequency.setValueAtTime(990, ctx.currentTime + 0.045)
+
+    gain.gain.setValueAtTime(0.03 * mult, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    osc.start()
+    osc.stop(ctx.currentTime + 0.11)
+  } catch {
+    // ignore
+  }
+}
+
+// Game Sound 3: Soft low tone for game over
+export function playGameOverSound() {
+  if (!isGameAudioEnabled()) return
+  const mult = getMasterGainMultiplier()
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  try {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(240, ctx.currentTime)
+    osc.frequency.exponentialRampToValueAtTime(125, ctx.currentTime + 0.18)
+
+    gain.gain.setValueAtTime(0.035 * mult, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+
+    osc.start()
+    osc.stop(ctx.currentTime + 0.18)
   } catch {
     // ignore
   }
